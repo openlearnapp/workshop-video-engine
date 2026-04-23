@@ -6,3 +6,9 @@ out/
 *.mov
 *.log
 .env
+
+# Claude Code Konfiguration (kein Projektcode)
+.agents/
+.claude/
+skills-lock.json
+.playwright-cli/
