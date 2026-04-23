@@ -1,8 +1,10 @@
-# OpenLearn — Video Experiments
+# workshop-video-engine
 
-Dieses Repo dokumentiert den Entwicklungsprozess von Lernvideos für die [OpenLearn Plattform](https://open-learn.app).
+Video-Generator für die [OpenLearn Plattform](https://open-learn.app) — baut aus Lektions-Inhalten hochwertige Lernvideos.
 
-Ziel: Einen skalierbaren Video-Generator bauen, der aus einer `lektion.yaml` automatisch hochwertige Lernvideos erzeugt.
+```
+lektion.yaml  →  Video-Engine  →  MP4 (1280×720, 30fps)
+```
 
 ```
 lektion.yaml  →  Video-Engine  →  MP4 / HTML
