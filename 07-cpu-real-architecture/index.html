@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>CPU Architektur — Was ist Linux? Hardware-Grundlagen</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; background:#000; overflow:hidden; font-family: system-ui, -apple-system, sans-serif; }
+
+/* 16:9 video stage */
+#stage {
+  width: 100vw;
+  height: 56.25vw; /* 16:9 */
+  max-height: 100vh;
+  max-width: 177.78vh;
+  margin: auto;
+  position: relative;
+  overflow: hidden;
+  background: #050810;
+}
+
+/* === BACKGROUND === */
+.bg-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(30,80,180,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30,80,180,0.05) 1px, transparent 1px);
+  background-size: 3.5% 6%;
+  animation: gridDrift 30s linear infinite;
+}
+@keyframes gridDrift { to { background-position: 3.5% 6%; } }
+
+.bg-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 40%, rgba(0,0,0,0.85) 100%);
+}
+
+/* === PHASE TEXT (subtitle style) === */
+#phase-label {
+  position: absolute; top: 4%; left: 50%; transform: translateX(-50%);
+  font-size: 0.9vw; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase;
+  color: rgba(100,150,255,0.5);
+  font-family: 'SF Mono', monospace;
+  transition: opacity 0.5s;
+}
+
+/* === TITLE AREA === */
+#title-area {
+  position: absolute; top: 8%; left: 50%; transform: translateX(-50%);
+  text-align: center; pointer-events: none;
+}
+#comp-title {
+  font-size: 3.8vw; font-weight: 900; color: #fff;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  text-shadow: 0 0 60px currentColor;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 0.7s cubic-bezier(.4,0,.2,1), transform 0.7s;
+}
+#comp-title.show { opacity: 1; transform: translateY(0); }
+#comp-sub {
+  font-size: 1.1vw; color: rgba(255,255,255,0.35);
+  letter-spacing: 0.3em; text-transform: uppercase;
+  margin-top: 0.3vw; font-weight: 400;
+  opacity: 0; transition: opacity 0.7s 0.2s;
+}
+#comp-sub.show { opacity: 1; }
+
+/* === CPU SVG CONTAINER === */
+#cpu-stage {
+  position: absolute;
+  left: 50%; top: 52%;
+  transform: translate(-50%, -50%);
+  width: 52vw; height: 52vw;
+  max-width: 90vh; max-height: 90vh;
+}
+
+/* === CHIP SVG itself === */
+#chip-svg {
+  width: 100%; height: 100%;
+  transform-origin: center center;
+  transition: transform 1.2s cubic-bezier(.4,0,.2,1);
+}
+
+/* Die block groups — each has a .block-fill and optional .circuit-pattern */
+.cpu-block {
+  cursor: default;
+  transition: opacity 0.5s;
+}
+.cpu-block .face {
+  transition: filter 0.4s, transform 0.6s;
+  transform-origin: center;
+}
+.cpu-block.highlighted .face {
+  filter: brightness(1.6) drop-shadow(0 0 8px currentColor);
+}
+
+/* === EXPLODED PIECE PANEL === */
+.piece-panel {
+  position: absolute;
+  background: rgba(5,8,20,0.92);
+  border: 1px solid rgba(100,150,255,0.2);
+  border-radius: 1vw;
+  padding: 1.8vw 2vw;
+  width: 26vw;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0.5vw 3vw rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+  opacity: 0; transform: scale(0.85) translateY(2vw);
+  transition: opacity 0.5s, transform 0.5s;
+  pointer-events: none;
+}
+.piece-panel.show { opacity: 1; transform: scale(1) translateY(0); }
+
+.panel-tag {
+  font-size: 0.7vw; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+  padding: 0.2vw 0.7vw; border-radius: 20px; display: inline-block;
+  margin-bottom: 0.7vw;
+}
+.panel-name {
+  font-size: 1.6vw; font-weight: 800; color: #fff; line-height: 1.2;
+  margin-bottom: 0.6vw;
+}
+.panel-desc {
+  font-size: 0.85vw; color: rgba(200,215,255,0.75); line-height: 1.65;
+}
+.panel-stat {
+  margin-top: 1vw; padding-top: 0.8vw;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex; gap: 1vw;
+}
+.stat-item { text-align: center; }
+.stat-val { font-size: 1.1vw; font-weight: 800; font-family: 'SF Mono', monospace; }
+.stat-key { font-size: 0.65vw; color: rgba(255,255,255,0.35); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 0.2vw; }
+
+/* Connector line from panel to chip block */
+.connector {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0; transition: opacity 0.4s 0.2s;
+}
+.connector.show { opacity: 1; }
+
+/* === PROGRESS DOTS === */
+#progress {
+  position: absolute; bottom: 3.5%; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 0.6vw; align-items: center;
+}
+.pdot {
+  height: 0.35vw; border-radius: 0.35vw;
+  background: rgba(255,255,255,0.2);
+  transition: width 0.4s, background 0.4s;
+  width: 0.35vw;
+}
+.pdot.active { width: 1.8vw; }
+
+/* === BOTTOM SUBTITLE BAR === */
+#subtitle {
+  position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
+  text-align: center; max-width: 72%;
+  font-size: 1.15vw; color: rgba(220,230,255,0.7);
+  line-height: 1.6;
+  opacity: 0; transition: opacity 0.5s;
+  text-shadow: 0 1px 8px rgba(0,0,0,0.8);
+}
+#subtitle.show { opacity: 1; }
+#subtitle strong { color: #fff; }
+
+/* === PLAY BUTTON === */
+#play-btn {
+  position: absolute; bottom: 3%; right: 3%;
+  width: 3.5vw; height: 3.5vw; border-radius: 50%;
+  background: rgba(79,130,255,0.15);
+  border: 1px solid rgba(79,130,255,0.35);
+  color: #fff; font-size: 1.2vw;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+  z-index: 100;
+}
+#play-btn:hover { background: rgba(79,130,255,0.3); }
+
+/* Scanline overlay for film feel */
+#scanlines {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.03) 3px, rgba(0,0,0,0.03) 4px);
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg-grid"></div>
+  <div class="bg-vignette"></div>
+  <div id="scanlines"></div>
+
+  <div id="phase-label">HARDWARE-GRUNDLAGEN</div>
+
+  <div id="title-area">
+    <div id="comp-title">CPU</div>
+    <div id="comp-sub">Central Processing Unit — Das Gehirn des Computers</div>
+  </div>
+
+  <!-- THE CPU DIE SVG -->
+  <div id="cpu-stage">
+    <svg id="chip-svg" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Circuit trace pattern -->
+        <pattern id="circuit-sm" x="0" y="0" width="12" height="12" patternUnits="userSpaceOnUse">
+          <path d="M0 6 H4 V2 H8 V6 H12" stroke="rgba(100,160,255,0.12)" stroke-width="0.8" fill="none"/>
+          <path d="M0 10 H2 V8 H10 V10" stroke="rgba(100,160,255,0.08)" stroke-width="0.6" fill="none"/>
+        </pattern>
+        <pattern id="circuit-lg" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+          <path d="M0 10 H6 V4 H14 V10 H20" stroke="rgba(80,130,255,0.1)" stroke-width="1" fill="none"/>
+          <circle cx="6" cy="4" r="1.2" fill="rgba(80,130,255,0.15)"/>
+          <circle cx="14" cy="4" r="1.2" fill="rgba(80,130,255,0.15)"/>
+        </pattern>
+        <pattern id="circuit-cache" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect x="1" y="1" width="2" height="2" fill="rgba(255,180,50,0.08)" rx="0.3"/>
+          <rect x="5" y="5" width="2" height="2" fill="rgba(255,180,50,0.06)" rx="0.3"/>
+          <line x1="3" y1="2" x2="5" y2="2" stroke="rgba(255,180,50,0.08)" stroke-width="0.5"/>
+          <line x1="2" y1="3" x2="2" y2="5" stroke="rgba(255,180,50,0.06)" stroke-width="0.5"/>
+        </pattern>
+
+        <!-- Glow filters -->
+        <filter id="glow-blue" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-orange" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="5" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-green" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="chip-shadow" x="-5%" y="-5%" width="110%" height="110%">
+          <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="rgba(0,0,0,0.8)"/>
+        </filter>
+
+        <!-- Metallic gradient for IHS (heatspreader top) -->
+        <linearGradient id="ihs-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c8cdd4"/>
+          <stop offset="35%" stop-color="#e8edf4"/>
+          <stop offset="60%" stop-color="#b8bdc4"/>
+          <stop offset="100%" stop-color="#a0a5aa"/>
+        </linearGradient>
+
+        <!-- Die substrate (PCB green) -->
+        <linearGradient id="substrate-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0d2a10"/>
+          <stop offset="100%" stop-color="#071a09"/>
+        </linearGradient>
+
+        <!-- Silicon die -->
+        <linearGradient id="die-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1a1e2e"/>
+          <stop offset="50%" stop-color="#12151e"/>
+          <stop offset="100%" stop-color="#0d1020"/>
+        </linearGradient>
+
+        <!-- Core block gradient -->
+        <linearGradient id="core-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1a2a4a"/>
+          <stop offset="100%" stop-color="#0d1830"/>
+        </linearGradient>
+        <linearGradient id="core-grad-2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1a2a4a"/>
+          <stop offset="100%" stop-color="#0d1830"/>
+        </linearGradient>
+
+        <!-- Cache gradient -->
+        <linearGradient id="cache-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2a1a08"/>
+          <stop offset="100%" stop-color="#1a0e04"/>
+        </linearGradient>
+
+        <!-- IMC gradient -->
+        <linearGradient id="imc-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0d2a1a"/>
+          <stop offset="100%" stop-color="#071510"/>
+        </linearGradient>
+
+        <!-- PCIe gradient -->
+        <linearGradient id="pcie-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2a0d2a"/>
+          <stop offset="100%" stop-color="#180818"/>
+        </linearGradient>
+
+        <!-- Ring bus -->
+        <linearGradient id="ring-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1a1e36"/>
+          <stop offset="100%" stop-color="#0d1020"/>
+        </linearGradient>
+
+        <!-- Contact pins gradient -->
+        <linearGradient id="pins-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c8a830"/>
+          <stop offset="50%" stop-color="#e8c840"/>
+          <stop offset="100%" stop-color="#a08020"/>
+        </linearGradient>
+      </defs>
+
+      <!-- ═══ SUBSTRATE (PCB base) ═══ -->
+      <rect id="substrate" x="55" y="55" width="390" height="390" rx="12"
+        fill="url(#substrate-grad)" filter="url(#chip-shadow)"/>
+      <!-- PCB edge markings -->
+      <rect x="55" y="55" width="390" height="390" rx="12"
+        fill="none" stroke="rgba(50,120,60,0.6)" stroke-width="1.5"/>
+      <!-- Substrate circuit traces -->
+      <rect x="63" y="63" width="374" height="374" rx="8" fill="url(#circuit-sm)" opacity="0.6"/>
+
+      <!-- Contact pin grid (LGA style) -->
+      <g id="pin-grid" opacity="0.55">
+        <!-- left strip -->
+        <g fill="url(#pins-grad)">
+          <rect x="60" y="80"  width="8" height="3" rx="0.8"/>
+          <rect x="60" y="90"  width="8" height="3" rx="0.8"/>
+          <rect x="60" y="100" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="110" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="120" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="130" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="140" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="150" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="160" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="170" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="180" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="190" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="200" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="210" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="220" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="230" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="240" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="250" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="260" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="270" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="280" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="290" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="300" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="310" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="320" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="330" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="340" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="350" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="360" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="370" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="380" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="390" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="400" width="8" height="3" rx="0.8"/>
+          <rect x="60" y="410" width="8" height="3" rx="0.8"/>
+          <!-- right strip -->
+          <rect x="432" y="80"  width="8" height="3" rx="0.8"/>
+          <rect x="432" y="90"  width="8" height="3" rx="0.8"/>
+          <rect x="432" y="100" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="110" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="120" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="130" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="140" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="150" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="160" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="170" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="180" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="190" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="200" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="210" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="220" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="230" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="240" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="250" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="260" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="270" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="280" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="290" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="300" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="310" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="320" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="330" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="340" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="350" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="360" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="370" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="380" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="390" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="400" width="8" height="3" rx="0.8"/>
+          <rect x="432" y="410" width="8" height="3" rx="0.8"/>
+          <!-- top/bottom strips -->
+          <rect x="80" y="60"  width="3" height="8" rx="0.8"/>
+          <rect x="95" y="60"  width="3" height="8" rx="0.8"/>
+          <rect x="110" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="125" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="140" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="155" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="170" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="185" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="200" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="215" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="230" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="245" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="260" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="275" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="290" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="305" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="320" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="335" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="350" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="365" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="380" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="395" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="410" y="60" width="3" height="8" rx="0.8"/>
+          <rect x="80"  y="432" width="3" height="8" rx="0.8"/>
+          <rect x="95"  y="432" width="3" height="8" rx="0.8"/>
+          <rect x="110" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="125" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="140" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="155" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="170" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="185" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="200" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="215" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="230" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="245" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="260" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="275" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="290" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="305" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="320" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="335" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="350" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="365" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="380" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="395" y="432" width="3" height="8" rx="0.8"/>
+          <rect x="410" y="432" width="3" height="8" rx="0.8"/>
+        </g>
+      </g>
+
+      <!-- ═══ SILICON DIE ═══ -->
+      <rect id="die-base" x="90" y="90" width="320" height="320" rx="5"
+        fill="url(#die-grad)" stroke="rgba(80,100,180,0.3)" stroke-width="1"/>
+
+      <!-- ═══ RING BUS (interconnect backbone) ═══ -->
+      <g id="ring-bus">
+        <rect x="160" y="160" width="180" height="180" rx="3"
+          fill="none" stroke="rgba(60,100,200,0.4)" stroke-width="8"/>
+        <rect x="164" y="164" width="172" height="172" rx="2"
+          fill="url(#ring-grad)" opacity="0.3"/>
+        <!-- Data flow animations on ring bus -->
+        <circle r="3" fill="rgba(100,180,255,0.7)">
+          <animateMotion dur="3s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#ring-path"/>
+          </animateMotion>
+        </circle>
+        <circle r="2.5" fill="rgba(100,180,255,0.5)">
+          <animateMotion dur="3s" begin="1s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#ring-path"/>
+          </animateMotion>
+        </circle>
+        <circle r="2" fill="rgba(255,180,100,0.6)">
+          <animateMotion dur="4s" begin="0.5s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#ring-path"/>
+          </animateMotion>
+        </circle>
+      </g>
+      <path id="ring-path" d="M164,164 H332 V332 H164 Z" fill="none"/>
+
+      <!-- ═══ PERFORMANCE CORES (P-Core cluster) ═══ -->
+      <g id="block-pcores" class="cpu-block">
+        <rect x="96" y="96" width="160" height="128" rx="4"
+          fill="url(#core-grad)" stroke="rgba(60,120,255,0.35)" stroke-width="1.5"/>
+        <rect x="100" y="100" width="152" height="120" rx="3" fill="url(#circuit-lg)" opacity="0.8"/>
+        <!-- 4 P-Core sub-blocks -->
+        <rect x="102" y="102" width="70" height="54" rx="2" fill="rgba(25,50,120,0.7)" stroke="rgba(60,120,255,0.2)" stroke-width="0.8"/>
+        <rect x="180" y="102" width="70" height="54" rx="2" fill="rgba(25,50,120,0.7)" stroke="rgba(60,120,255,0.2)" stroke-width="0.8"/>
+        <rect x="102" y="162" width="70" height="54" rx="2" fill="rgba(25,50,120,0.7)" stroke="rgba(60,120,255,0.2)" stroke-width="0.8"/>
+        <rect x="180" y="162" width="70" height="54" rx="2" fill="rgba(25,50,120,0.7)" stroke="rgba(60,120,255,0.2)" stroke-width="0.8"/>
+        <!-- Core labels (tiny) -->
+        <text x="137" y="133" text-anchor="middle" font-size="7" fill="rgba(150,200,255,0.5)" font-family="monospace">P0</text>
+        <text x="215" y="133" text-anchor="middle" font-size="7" fill="rgba(150,200,255,0.5)" font-family="monospace">P1</text>
+        <text x="137" y="193" text-anchor="middle" font-size="7" fill="rgba(150,200,255,0.5)" font-family="monospace">P2</text>
+        <text x="215" y="193" text-anchor="middle" font-size="7" fill="rgba(150,200,255,0.5)" font-family="monospace">P3</text>
+        <!-- Block label -->
+        <text x="176" y="218" text-anchor="middle" font-size="9" fill="rgba(100,160,255,0.8)" font-weight="700" font-family="system-ui" letter-spacing="1">P-CORES</text>
+      </g>
+
+      <!-- ═══ EFFICIENCY CORES (E-Core cluster) ═══ -->
+      <g id="block-ecores" class="cpu-block">
+        <rect x="96" y="232" width="160" height="100" rx="4"
+          fill="rgba(10,25,60,0.9)" stroke="rgba(40,100,200,0.25)" stroke-width="1.5"/>
+        <rect x="100" y="236" width="152" height="92" rx="3" fill="url(#circuit-sm)" opacity="0.7"/>
+        <!-- 8 small E-Cores -->
+        <rect x="103" y="238" width="32" height="40" rx="1.5" fill="rgba(15,35,90,0.8)" stroke="rgba(40,100,200,0.2)" stroke-width="0.7"/>
+        <rect x="140" y="238" width="32" height="40" rx="1.5" fill="rgba(15,35,90,0.8)" stroke="rgba(40,100,200,0.2)" stroke-width="0.7"/>
+        <rect x="177" y="238" width="32" height="40" rx="1.5" fill="rgba(15,35,90,0.8)" stroke="rgba(40,100,200,0.2)" stroke-width="0.7"/>
+        <rect x="214" y="238" width="32" height="40" rx="1.5" fill="rgba(15,35,90,0.8)" stroke="rgba(40,100,200,0.2)" stroke-width="0.7"/>
+        <rect x="103" y="284" width="32" height="40" rx="1.5" fill="rgba(15,35,90,0.8)" stroke="rgba(40,100,200,0.2)" stroke-width="0.7"/>
+        <rect x="140" y="284" width="32" height="40" rx="1.5" fill="rgba(15,35,90,0.8)" stroke="rgba(40,100,200,0.2)" stroke-width="0.7"/>
+        <rect x="177" y="284" width="32" height="40" rx="1.5" fill="rgba(15,35,90,0.8)" stroke="rgba(40,100,200,0.2)" stroke-width="0.7"/>
+        <rect x="214" y="284" width="32" height="40" rx="1.5" fill="rgba(15,35,90,0.8)" stroke="rgba(40,100,200,0.2)" stroke-width="0.7"/>
+        <text x="176" y="242" text-anchor="middle" font-size="8" fill="rgba(80,130,220,0.7)" font-weight="700" font-family="system-ui" letter-spacing="0.5" dy="80">E-CORES ×8</text>
+      </g>
+
+      <!-- ═══ L3 CACHE ═══ -->
+      <g id="block-l3cache" class="cpu-block">
+        <rect x="264" y="96" width="146" height="164" rx="4"
+          fill="url(#cache-grad)" stroke="rgba(200,140,40,0.4)" stroke-width="1.5"/>
+        <rect x="268" y="100" width="138" height="156" rx="3" fill="url(#circuit-cache)" opacity="0.9"/>
+        <!-- Cache cell visual -->
+        <line x1="280" y1="110" x2="400" y2="110" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="120" x2="400" y2="120" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="130" x2="400" y2="130" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="140" x2="400" y2="140" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="150" x2="400" y2="150" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="160" x2="400" y2="160" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="170" x2="400" y2="170" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="180" x2="400" y2="180" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="190" x2="400" y2="190" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="200" x2="400" y2="200" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="210" x2="400" y2="210" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="220" x2="400" y2="220" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="280" y1="230" x2="400" y2="230" stroke="rgba(180,120,30,0.15)" stroke-width="0.7"/>
+        <line x1="300" y1="105" x2="300" y2="255" stroke="rgba(180,120,30,0.12)" stroke-width="0.7"/>
+        <line x1="320" y1="105" x2="320" y2="255" stroke="rgba(180,120,30,0.12)" stroke-width="0.7"/>
+        <line x1="340" y1="105" x2="340" y2="255" stroke="rgba(180,120,30,0.12)" stroke-width="0.7"/>
+        <line x1="360" y1="105" x2="360" y2="255" stroke="rgba(180,120,30,0.12)" stroke-width="0.7"/>
+        <line x1="380" y1="105" x2="380" y2="255" stroke="rgba(180,120,30,0.12)" stroke-width="0.7"/>
+        <text x="337" y="250" text-anchor="middle" font-size="9" fill="rgba(220,160,50,0.85)" font-weight="700" font-family="system-ui" letter-spacing="1">L3 CACHE</text>
+        <text x="337" y="263" text-anchor="middle" font-size="7" fill="rgba(180,120,30,0.6)" font-family="monospace">36 MB</text>
+      </g>
+
+      <!-- ═══ MEMORY CONTROLLER (IMC) ═══ -->
+      <g id="block-imc" class="cpu-block">
+        <rect x="96" y="340" width="160" height="64" rx="4"
+          fill="url(#imc-grad)" stroke="rgba(40,180,100,0.4)" stroke-width="1.5"/>
+        <rect x="100" y="344" width="152" height="56" rx="3" fill="url(#circuit-sm)" opacity="0.6"/>
+        <!-- DDR channel lines -->
+        <line x1="106" y1="352" x2="246" y2="352" stroke="rgba(40,160,90,0.25)" stroke-width="1"/>
+        <line x1="106" y1="360" x2="246" y2="360" stroke="rgba(40,160,90,0.2)" stroke-width="1"/>
+        <line x1="106" y1="368" x2="246" y2="368" stroke="rgba(40,160,90,0.2)" stroke-width="1"/>
+        <line x1="106" y1="376" x2="246" y2="376" stroke="rgba(40,160,90,0.15)" stroke-width="1"/>
+        <line x1="106" y1="384" x2="246" y2="384" stroke="rgba(40,160,90,0.15)" stroke-width="1"/>
+        <text x="176" y="394" text-anchor="middle" font-size="8.5" fill="rgba(50,200,110,0.85)" font-weight="700" font-family="system-ui" letter-spacing="0.8">MEMORY CONTROLLER</text>
+      </g>
+
+      <!-- ═══ PCIe / SYSTEM AGENT ═══ -->
+      <g id="block-pcie" class="cpu-block">
+        <rect x="264" y="268" width="146" height="136" rx="4"
+          fill="url(#pcie-grad)" stroke="rgba(160,80,200,0.35)" stroke-width="1.5"/>
+        <rect x="268" y="272" width="138" height="128" rx="3" fill="url(#circuit-sm)" opacity="0.5"/>
+        <!-- PCIe lane graphics -->
+        <rect x="275" y="280" width="124" height="8" rx="1" fill="rgba(120,60,180,0.25)" stroke="rgba(160,80,200,0.2)" stroke-width="0.5"/>
+        <rect x="275" y="294" width="124" height="8" rx="1" fill="rgba(120,60,180,0.2)" stroke="rgba(160,80,200,0.15)" stroke-width="0.5"/>
+        <rect x="275" y="308" width="124" height="8" rx="1" fill="rgba(120,60,180,0.15)" stroke="rgba(160,80,200,0.15)" stroke-width="0.5"/>
+        <!-- Data particles on PCIe lanes -->
+        <rect width="6" height="4" rx="1" fill="rgba(180,100,255,0.6)" y="282">
+          <animate attributeName="x" from="275" to="395" dur="1.8s" repeatCount="indefinite"/>
+        </rect>
+        <rect width="4" height="4" rx="1" fill="rgba(180,100,255,0.4)" y="296">
+          <animate attributeName="x" from="399" to="275" dur="2.2s" repeatCount="indefinite"/>
+        </rect>
+        <rect width="5" height="4" rx="1" fill="rgba(180,100,255,0.5)" y="310">
+          <animate attributeName="x" from="275" to="395" dur="1.5s" begin="0.7s" repeatCount="indefinite"/>
+        </rect>
+        <!-- USB/Thunderbolt icons -->
+        <text x="337" y="336" text-anchor="middle" font-size="8" fill="rgba(160,80,200,0.7)" font-family="monospace">USB · TB4</text>
+        <text x="337" y="395" text-anchor="middle" font-size="9" fill="rgba(180,100,255,0.85)" font-weight="700" font-family="system-ui" letter-spacing="0.8">PCIe 5.0 · SA</text>
+      </g>
+
+      <!-- ═══ HIGHLIGHT RINGS (shown when block is active) ═══ -->
+      <rect id="hl-pcores" x="93" y="93" width="166" height="134" rx="5"
+        fill="none" stroke="rgba(60,130,255,0)" stroke-width="2.5" opacity="0">
+        <animate id="hl-pcores-anim" attributeName="opacity" from="0" to="0" dur="0.01s"/>
+      </rect>
+      <rect id="hl-ecores" x="93" y="229" width="166" height="106" rx="5"
+        fill="none" stroke="rgba(40,100,200,0)" stroke-width="2.5" opacity="0"/>
+      <rect id="hl-l3cache" x="261" y="93" width="152" height="170" rx="5"
+        fill="none" stroke="rgba(200,140,40,0)" stroke-width="2.5" opacity="0"/>
+      <rect id="hl-imc" x="93" y="337" width="166" height="70" rx="5"
+        fill="none" stroke="rgba(40,180,100,0)" stroke-width="2.5" opacity="0"/>
+      <rect id="hl-pcie" x="261" y="265" width="152" height="142" rx="5"
+        fill="none" stroke="rgba(160,80,200,0)" stroke-width="2.5" opacity="0"/>
+
+      <!-- ═══ HEATSPREADER OVERLAY (shown initially) ═══ -->
+      <g id="ihs-overlay">
+        <rect x="75" y="75" width="350" height="350" rx="8"
+          fill="url(#ihs-grad)" stroke="rgba(200,210,220,0.6)" stroke-width="1.5"/>
+        <rect x="80" y="80" width="340" height="340" rx="6"
+          fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.5"/>
+        <!-- Engraving text -->
+        <text x="250" y="238" text-anchor="middle" font-size="14" fill="rgba(80,90,100,0.8)" font-weight="700" font-family="system-ui" letter-spacing="2">Intel® Core™ i9</text>
+        <text x="250" y="258" text-anchor="middle" font-size="10" fill="rgba(80,90,100,0.6)" font-family="system-ui" letter-spacing="1">13900K · 24 Cores</text>
+        <text x="250" y="272" text-anchor="middle" font-size="8" fill="rgba(80,90,100,0.4)" font-family="monospace">Raptor Lake · Intel 7</text>
+        <!-- IHS surface detail -->
+        <line x1="90" y1="90" x2="410" y2="90" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+        <line x1="90" y1="92" x2="410" y2="92" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+        <line x1="90" y1="410" x2="410" y2="410" stroke="rgba(0,0,0,0.2)" stroke-width="0.5"/>
+        <line x1="90" y1="90" x2="90" y2="410" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/>
+        <line x1="410" y1="90" x2="410" y2="410" stroke="rgba(0,0,0,0.2)" stroke-width="0.5"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- PIECE PANELS (positioned around the chip) -->
+
+  <!-- P-Cores panel — left side -->
+  <div class="piece-panel" id="panel-pcores" style="left:3%; top:12%;">
+    <div class="panel-tag" style="background:rgba(60,120,255,0.15);border:1px solid rgba(60,120,255,0.3);color:#60a5fa;">Kern-Einheit</div>
+    <div class="panel-name" style="color:#7cb9ff;">P-Cores<br><span style="font-size:0.9vw;font-weight:400;color:rgba(255,255,255,0.4)">Performance-Kerne</span></div>
+    <div class="panel-desc">Die <strong style="color:#fff">4 Performance-Kerne</strong> erledigen die schwere Arbeit. Jeder Kern hat seinen eigenen <strong style="color:#fff">ALU</strong> (Rechenwerk), <strong style="color:#fff">FPU</strong> (Fließkommaeinheit) und L1/L2-Cache. Sie laufen mit bis zu 5,8 GHz.</div>
+    <div class="panel-stat">
+      <div class="stat-item"><div class="stat-val" style="color:#60a5fa;">5.8 GHz</div><div class="stat-key">Max Boost</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#60a5fa;">×4</div><div class="stat-key">P-Kerne</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#60a5fa;">2 MB</div><div class="stat-key">L2/Core</div></div>
+    </div>
+  </div>
+
+  <!-- E-Cores panel — left side lower -->
+  <div class="piece-panel" id="panel-ecores" style="left:3%; top:52%;">
+    <div class="panel-tag" style="background:rgba(40,100,200,0.15);border:1px solid rgba(40,100,200,0.3);color:#93c5fd;">Effizienz-Kerne</div>
+    <div class="panel-name" style="color:#93c5fd;">E-Cores<br><span style="font-size:0.9vw;font-weight:400;color:rgba(255,255,255,0.4)">×8 kleine Kerne</span></div>
+    <div class="panel-desc">Die <strong style="color:#fff">8 Effizienz-Kerne</strong> übernehmen Hintergrundaufgaben: Downloads, Updates, System-Dienste. Sie verbrauchen <strong style="color:#fff">viel weniger Strom</strong> als die P-Kerne — wie Helfer im Hintergrund.</div>
+    <div class="panel-stat">
+      <div class="stat-item"><div class="stat-val" style="color:#93c5fd;">4.3 GHz</div><div class="stat-key">E-Core Max</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#93c5fd;">×8</div><div class="stat-key">E-Kerne</div></div>
+    </div>
+  </div>
+
+  <!-- L3 Cache panel — right side -->
+  <div class="piece-panel" id="panel-l3cache" style="right:3%; top:10%;">
+    <div class="panel-tag" style="background:rgba(200,140,40,0.15);border:1px solid rgba(200,140,40,0.3);color:#fcd34d;">Schnellspeicher</div>
+    <div class="panel-name" style="color:#fcd34d;">L3 Cache<br><span style="font-size:0.9vw;font-weight:400;color:rgba(255,255,255,0.4)">36 Megabyte</span></div>
+    <div class="panel-desc">Der <strong style="color:#fff">Level-3-Cache</strong> ist der größte und langsamste der drei Cache-Ebenen — aber immer noch <strong style="color:#fff">100× schneller</strong> als der RAM. Er speichert häufig benötigte Daten ganz nah an den Kernen.</div>
+    <div class="panel-stat">
+      <div class="stat-item"><div class="stat-val" style="color:#fcd34d;">36 MB</div><div class="stat-key">Größe</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#fcd34d;">~50 ns</div><div class="stat-key">Latenz</div></div>
+    </div>
+  </div>
+
+  <!-- IMC panel — bottom center -->
+  <div class="piece-panel" id="panel-imc" style="left:3%; bottom:5%;">
+    <div class="panel-tag" style="background:rgba(40,180,100,0.15);border:1px solid rgba(40,180,100,0.3);color:#4ade80;">Speicher-Schnittstelle</div>
+    <div class="panel-name" style="color:#4ade80;">Memory Controller<br><span style="font-size:0.9vw;font-weight:400;color:rgba(255,255,255,0.4)">DDR5 · Dual Channel</span></div>
+    <div class="panel-desc">Der <strong style="color:#fff">integrierte Speicher-Controller</strong> verbindet die CPU direkt mit dem RAM. Er verwaltet alle Daten die aus dem Arbeitsspeicher kommen und sendet Ergebnisse zurück.</div>
+    <div class="panel-stat">
+      <div class="stat-item"><div class="stat-val" style="color:#4ade80;">DDR5</div><div class="stat-key">Typ</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#4ade80;">96 GB/s</div><div class="stat-key">Bandbreite</div></div>
+    </div>
+  </div>
+
+  <!-- PCIe panel — right side lower -->
+  <div class="piece-panel" id="panel-pcie" style="right:3%; bottom:5%;">
+    <div class="panel-tag" style="background:rgba(160,80,200,0.15);border:1px solid rgba(160,80,200,0.3);color:#c084fc;">System Agent</div>
+    <div class="panel-name" style="color:#c084fc;">PCIe 5.0 · I/O<br><span style="font-size:0.9vw;font-weight:400;color:rgba(255,255,255,0.4)">GPU · SSD · USB</span></div>
+    <div class="panel-desc">Der <strong style="color:#fff">System Agent</strong> koordiniert alle externen Verbindungen: die <strong style="color:#fff">Grafikkarte (PCIe 5.0)</strong>, NVMe-SSDs, USB, Thunderbolt. Ohne ihn sieht die CPU nichts von der Außenwelt.</div>
+    <div class="panel-stat">
+      <div class="stat-item"><div class="stat-val" style="color:#c084fc;">PCIe 5</div><div class="stat-key">Standard</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#c084fc;">128 GB/s</div><div class="stat-key">GPU-Band</div></div>
+    </div>
+  </div>
+
+  <!-- Progress dots -->
+  <div id="progress">
+    <div class="pdot active" id="d0"></div>
+    <div class="pdot" id="d1"></div>
+    <div class="pdot" id="d2"></div>
+    <div class="pdot" id="d3"></div>
+    <div class="pdot" id="d4"></div>
+    <div class="pdot" id="d5"></div>
+  </div>
+
+  <!-- Subtitle -->
+  <div id="subtitle"></div>
+
+  <!-- Play/Pause -->
+  <button id="play-btn" onclick="togglePlay()">▶</button>
+</div>
+
+<script>
+// ── ANIMATION SEQUENCE ──────────────────────────────────────────────────────
+// Each step: what to show, how long (ms), narration, active panel, highlight
+
+const STEPS = [
+  {
+    name: 'intro',
+    duration: 2800,
+    subtitle: 'Die <strong>CPU</strong> ist das Gehirn deines Computers — hier werden alle Berechnungen durchgeführt.',
+    showIHS: true, titleColor: '#4a90d9',
+    chipScale: 1.0, dotIdx: 0,
+    phaseLabel: 'CPU — CENTRAL PROCESSING UNIT',
+  },
+  {
+    name: 'lid-off',
+    duration: 2000,
+    subtitle: 'Wir entfernen den <strong>Wärme-Spreader</strong> (IHS) — das Metalldeckel oben auf dem Chip. Darunter: der Silicon-Die.',
+    showIHS: false, titleColor: '#4a90d9',
+    chipScale: 1.0, dotIdx: 0,
+    phaseLabel: 'IHS ENTFERNT',
+  },
+  {
+    name: 'pcores',
+    duration: 4500,
+    subtitle: 'Die <strong>4 Performance-Kerne (P-Cores)</strong> bearbeiten anspruchsvolle Aufgaben: Gaming, Videobearbeitung, Programme starten.',
+    panel: 'pcores', highlight: 'hl-pcores', highlightColor: 'rgba(60,130,255,0.8)',
+    showIHS: false, chipScale: 1.0, dotIdx: 1,
+    phaseLabel: 'PERFORMANCE-KERNE',
+  },
+  {
+    name: 'ecores',
+    duration: 4000,
+    subtitle: 'Die <strong>8 Effizienz-Kerne (E-Cores)</strong> übernehmen Hintergrund-Aufgaben und sparen dabei Energie.',
+    panel: 'ecores', highlight: 'hl-ecores', highlightColor: 'rgba(40,100,200,0.8)',
+    showIHS: false, chipScale: 1.0, dotIdx: 2,
+    phaseLabel: 'EFFIZIENZ-KERNE',
+  },
+  {
+    name: 'l3cache',
+    duration: 4000,
+    subtitle: 'Der <strong>L3-Cache (36 MB)</strong> ist ein ultraschneller Zwischenspeicher — 100× schneller als RAM, direkt neben den Kernen.',
+    panel: 'l3cache', highlight: 'hl-l3cache', highlightColor: 'rgba(200,140,40,0.8)',
+    showIHS: false, chipScale: 1.0, dotIdx: 3,
+    phaseLabel: 'L3 CACHE',
+  },
+  {
+    name: 'imc',
+    duration: 4000,
+    subtitle: 'Der <strong>Memory Controller</strong> verbindet die CPU mit dem RAM — er holt Daten ab und sendet Ergebnisse zurück.',
+    panel: 'imc', highlight: 'hl-imc', highlightColor: 'rgba(40,180,100,0.8)',
+    showIHS: false, chipScale: 1.0, dotIdx: 4,
+    phaseLabel: 'MEMORY CONTROLLER',
+  },
+  {
+    name: 'pcie',
+    duration: 4000,
+    subtitle: 'Der <strong>System Agent (PCIe 5.0)</strong> verbindet die CPU mit GPU, SSD und allen externen Geräten.',
+    panel: 'pcie', highlight: 'hl-pcie', highlightColor: 'rgba(160,80,200,0.8)',
+    showIHS: false, chipScale: 1.0, dotIdx: 5,
+    phaseLabel: 'PCIE 5.0 · SYSTEM AGENT',
+  },
+];
+
+// State
+let currentStep = -1;
+let playing = false;
+let stepTimer = null;
+const PANELS = ['pcores','ecores','l3cache','imc','pcie'];
+const HIGHLIGHTS = ['hl-pcores','hl-ecores','hl-l3cache','hl-imc','hl-pcie'];
+const HL_COLORS = {
+  'hl-pcores': 'rgba(60,130,255,0.8)',
+  'hl-ecores': 'rgba(40,100,200,0.8)',
+  'hl-l3cache': 'rgba(200,140,40,0.8)',
+  'hl-imc': 'rgba(40,180,100,0.8)',
+  'hl-pcie': 'rgba(160,80,200,0.8)',
+};
+const HL_STROKES = {
+  'hl-pcores': 'rgba(60,130,255,0.8)',
+  'hl-ecores': 'rgba(40,100,200,0.8)',
+  'hl-l3cache': 'rgba(200,140,40,0.8)',
+  'hl-imc': 'rgba(40,180,100,0.8)',
+  'hl-pcie': 'rgba(160,80,200,0.8)',
+};
+
+function hideAllPanels() {
+  PANELS.forEach(id => {
+    const el = document.getElementById('panel-' + id);
+    if (el) el.classList.remove('show');
+  });
+}
+function hideAllHighlights() {
+  HIGHLIGHTS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.setAttribute('stroke', 'rgba(0,0,0,0)'); el.setAttribute('opacity', '0'); }
+  });
+}
+
+function applyStep(idx) {
+  if (idx >= STEPS.length) {
+    // Loop back
+    idx = 0;
+  }
+  const step = STEPS[idx];
+  currentStep = idx;
+
+  // Phase label
+  document.getElementById('phase-label').textContent = step.phaseLabel || '';
+
+  // IHS
+  const ihs = document.getElementById('ihs-overlay');
+  if (step.showIHS) {
+    ihs.style.transition = 'opacity 0.6s';
+    ihs.style.opacity = '1';
+  } else {
+    ihs.style.transition = 'opacity 0.9s';
+    ihs.style.opacity = '0';
+  }
+
+  // Chip scale
+  document.getElementById('chip-svg').style.transform = `scale(${step.chipScale || 1})`;
+
+  // Title
+  const t = document.getElementById('comp-title');
+  t.style.color = step.titleColor || '#fff';
+  t.classList.add('show');
+  document.getElementById('comp-sub').classList.add('show');
+
+  // Hide all panels and highlights
+  hideAllPanels();
+  hideAllHighlights();
+
+  // Show relevant panel + highlight
+  if (step.panel) {
+    setTimeout(() => {
+      const p = document.getElementById('panel-' + step.panel);
+      if (p) p.classList.add('show');
+    }, 200);
+  }
+  if (step.highlight) {
+    setTimeout(() => {
+      const h = document.getElementById(step.highlight);
+      if (h) {
+        h.setAttribute('stroke', HL_STROKES[step.highlight] || 'rgba(255,255,255,0.8)');
+        h.setAttribute('opacity', '1');
+        // Add pulsing glow animation
+        h.style.animation = 'none';
+      }
+    }, 300);
+  }
+
+  // Subtitle
+  const sub = document.getElementById('subtitle');
+  sub.innerHTML = step.subtitle || '';
+  sub.classList.remove('show');
+  setTimeout(() => sub.classList.add('show'), 100);
+
+  // Progress dots
+  const dots = document.querySelectorAll('.pdot');
+  dots.forEach((d, i) => {
+    d.classList.toggle('active', i === (step.dotIdx || 0));
+    d.style.background = i === (step.dotIdx || 0) ? '#4f8ef7' : 'rgba(255,255,255,0.2)';
+  });
+
+  // Voice
+  if (playing && step.subtitle) {
+    const text = step.subtitle.replace(/<[^>]+>/g, '');
+    speak(text);
+  }
+
+  // Schedule next
+  if (stepTimer) clearTimeout(stepTimer);
+  if (playing) {
+    stepTimer = setTimeout(() => applyStep(currentStep + 1), step.duration);
+  }
+}
+
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('play-btn').textContent = playing ? '⏸' : '▶';
+  if (playing) {
+    if (currentStep < 0) applyStep(0);
+    else {
+      stepTimer = setTimeout(() => applyStep(currentStep + 1), STEPS[currentStep]?.duration || 3000);
+    }
+  } else {
+    if (stepTimer) clearTimeout(stepTimer);
+    window.speechSynthesis?.cancel();
+  }
+}
+
+// Voice
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = 'de-DE'; utt.rate = 0.95; utt.pitch = 1;
+  const voices = speechSynthesis.getVoices();
+  const de = voices.find(v => v.lang.startsWith('de')) || voices[0];
+  if (de) utt.voice = de;
+  speechSynthesis.speak(utt);
+}
+speechSynthesis?.addEventListener('voiceschanged', () => {});
+
+// Show first step immediately (paused)
+window.addEventListener('load', () => {
+  applyStep(0);
+});
+</script>
+</body>
+</html>

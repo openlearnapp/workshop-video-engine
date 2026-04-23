@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Was ist Linux? — Cinematic</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #04070d;
+  --blue: #58a6ff;
+  --green: #3fb950;
+  --orange: #f0883e;
+  --purple: #bc8cff;
+  --pink: #ff6eb4;
+  --dim: #8b949e;
+  --border: #21262d;
+  --card: #0d1117;
+}
+
+body {
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  overflow: hidden;
+}
+
+/* ── Canvas ── */
+.stage {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* ── Background layers ── */
+.bg-gradient {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 50%, #0d1f3c 0%, #04070d 70%);
+  transition: background 1.2s ease;
+}
+.bg-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(88,166,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(88,166,255,.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0;
+  transition: opacity 1s;
+}
+.bg-grid.show { opacity: 1; }
+
+/* ── Particles canvas ── */
+#particles { position: absolute; inset: 0; pointer-events: none; }
+
+/* ── Scene container ── */
+.scene {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 5vw, 80px);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+}
+.scene.active { pointer-events: auto; opacity: 1; }
+
+/* ── Progress ── */
+.progress-rail {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: rgba(255,255,255,.06);
+  z-index: 100;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--purple));
+  width: 0%;
+  transition: width linear;
+}
+
+/* ── HUD ── */
+.hud {
+  position: absolute;
+  bottom: 18px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; align-items: center;
+  z-index: 100;
+}
+.hud-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255,255,255,.15);
+  cursor: pointer;
+  transition: background .3s, transform .3s;
+}
+.hud-dot.active { background: var(--blue); transform: scale(1.4); }
+
+.tap-hint {
+  position: absolute;
+  bottom: 42px; right: 32px;
+  font-size: 11px;
+  color: rgba(255,255,255,.2);
+  font-family: monospace;
+  letter-spacing: 1px;
+  animation: fadeHint 3s 2s ease both;
+}
+@keyframes fadeHint { 0%{opacity:0} 20%{opacity:1} 80%{opacity:1} 100%{opacity:0} }
+
+/* ══════════════════════════════════
+   SCENE 1 — HOOK: The shocking stat
+   ══════════════════════════════════ */
+#s1 .big-stat {
+  font-size: clamp(80px, 18vw, 220px);
+  font-weight: 900;
+  letter-spacing: -4px;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--blue) 0%, var(--purple) 50%, var(--blue) 100%);
+  background-size: 200%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 3s linear infinite;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1s cubic-bezier(.22,1,.36,1);
+}
+#s1 .big-stat.show { clip-path: inset(0 0% 0 0); }
+@keyframes shimmer { 0%{background-position:0%} 100%{background-position:200%} }
+
+#s1 .stat-label {
+  font-size: clamp(14px, 2.5vw, 26px);
+  color: var(--dim);
+  margin-top: 16px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .6s .8s ease, transform .6s .8s ease;
+}
+#s1 .stat-label.show { opacity: 1; transform: none; }
+
+#s1 .stat-sub {
+  font-size: clamp(13px, 1.8vw, 18px);
+  color: rgba(255,255,255,.35);
+  margin-top: 10px;
+  opacity: 0;
+  transition: opacity .6s 1.4s ease;
+}
+#s1 .stat-sub.show { opacity: 1; }
+
+/* ══════════════════════════════════
+   SCENE 2 — Was ist Linux
+   ══════════════════════════════════ */
+#s2 .word-reveal {
+  font-size: clamp(32px, 6vw, 72px);
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1.1;
+  max-width: 900px;
+}
+.word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(30px) scale(.9);
+  transition: opacity .4s ease, transform .4s ease;
+  margin-right: 12px;
+}
+.word.show { opacity: 1; transform: none; }
+.word.accent { color: var(--blue); }
+.word.green  { color: var(--green); }
+.word.orange { color: var(--orange); }
+
+#s2 .os-cards {
+  display: flex; gap: 16px; margin-top: 40px;
+  flex-wrap: wrap; justify-content: center;
+}
+.os-pill {
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 10px 22px;
+  font-size: clamp(12px, 1.5vw, 15px);
+  color: var(--dim);
+  opacity: 0;
+  transform: scale(.8);
+  transition: opacity .4s ease, transform .4s ease, border-color .3s, color .3s;
+}
+.os-pill.show { opacity: 1; transform: none; }
+.os-pill.winner {
+  background: rgba(88,166,255,.1);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.os-pill.winner .badge {
+  display: inline-block;
+  background: var(--blue);
+  color: #000;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  margin-left: 8px;
+  vertical-align: middle;
+  letter-spacing: .5px;
+}
+
+/* ══════════════════════════════════
+   SCENE 3 — EVERYWHERE
+   ══════════════════════════════════ */
+#s3 .section-tag {
+  font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--green);
+  font-family: monospace; margin-bottom: 20px;
+  opacity: 0; transition: opacity .5s ease;
+}
+#s3 .section-tag.show { opacity: 1; }
+
+#s3 .headline {
+  font-size: clamp(28px, 5vw, 60px);
+  font-weight: 800;
+  letter-spacing: -2px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity .6s ease, transform .6s ease;
+}
+#s3 .headline.show { opacity: 1; transform: none; }
+#s3 .headline span { color: var(--green); }
+
+.bubble-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  max-width: 860px;
+  margin-top: 36px;
+}
+.bubble {
+  background: rgba(255,255,255,.03);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  transform: scale(.85) translateY(10px);
+  transition: opacity .35s ease, transform .35s ease, border-color .3s, background .3s;
+  cursor: default;
+}
+.bubble:hover {
+  background: rgba(88,166,255,.07);
+  border-color: var(--blue);
+}
+.bubble.show { opacity: 1; transform: none; }
+.bubble-icon { font-size: 24px; }
+.bubble-text { text-align: left; }
+.bubble-title { font-size: 13px; font-weight: 600; color: #e6edf3; }
+.bubble-sub   { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.bubble-count { font-size: 11px; font-family: monospace; color: var(--blue); margin-top: 2px; }
+
+/* ══════════════════════════════════
+   SCENE 4 — TERMINAL MAGIC
+   ══════════════════════════════════ */
+#s4 .intro-text {
+  font-size: clamp(20px, 3.5vw, 42px);
+  font-weight: 700;
+  letter-spacing: -1px;
+  opacity: 0; transform: translateY(20px);
+  transition: opacity .6s ease, transform .6s ease;
+  max-width: 700px;
+}
+#s4 .intro-text.show { opacity: 1; transform: none; }
+#s4 .intro-text span { color: var(--orange); }
+
+.cinematic-terminal {
+  width: min(680px, 90vw);
+  margin-top: 30px;
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(30px) scale(.97);
+  transition: opacity .5s .3s ease, transform .5s .3s ease;
+  box-shadow: 0 0 60px rgba(88,166,255,.08), 0 20px 60px rgba(0,0,0,.5);
+}
+.cinematic-terminal.show { opacity: 1; transform: none; }
+
+.t-bar {
+  background: #161b22;
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.t-bar .d { width: 11px; height: 11px; border-radius: 50%; }
+.d-r{background:#ff5f56} .d-y{background:#ffbd2e} .d-g{background:#27c93f}
+.t-bar-title {
+  font-size: 11px; color: var(--dim); font-family: monospace;
+  margin-left: 8px; letter-spacing: .5px;
+}
+.t-body { padding: 20px 22px; min-height: 130px; }
+
+.t-line {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 5px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px;
+}
+.t-prompt { color: var(--green); }
+.t-cmd    { color: var(--blue); }
+.t-out    { color: var(--dim); padding-left: 20px; font-size: 12px; }
+.t-out .hl { color: var(--orange); }
+.t-out .hl2 { color: var(--green); }
+
+.cursor-blink {
+  display: inline-block; width: 8px; height: 14px;
+  background: var(--blue); vertical-align: middle; margin-left: 2px;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+
+/* ══════════════════════════════════
+   SCENE 5 — DISTROS: character cards
+   ══════════════════════════════════ */
+#s5 .hero-text {
+  font-size: clamp(22px, 4vw, 48px);
+  font-weight: 800; letter-spacing: -1.5px;
+  opacity: 0; transform: translateY(16px);
+  transition: opacity .6s ease, transform .6s ease;
+}
+#s5 .hero-text.show { opacity: 1; transform: none; }
+#s5 .hero-text span { color: var(--purple); }
+#s5 .sub {
+  font-size: clamp(12px, 1.5vw, 16px); color: var(--dim);
+  margin-top: 8px; max-width: 600px;
+  opacity: 0; transition: opacity .5s .4s ease;
+}
+#s5 .sub.show { opacity: 1; }
+
+.distro-row {
+  display: flex; gap: 14px; margin-top: 30px; flex-wrap: wrap; justify-content: center;
+}
+.dcard {
+  background: rgba(255,255,255,.03);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 18px;
+  width: 170px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(24px) scale(.92);
+  transition: opacity .4s ease, transform .4s ease, border-color .3s, box-shadow .3s;
+  cursor: default;
+}
+.dcard:hover {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 12px 40px rgba(0,0,0,.4);
+}
+.dcard.show { opacity: 1; transform: none; }
+.dcard-emoji { font-size: 36px; margin-bottom: 10px; }
+.dcard-name  { font-size: 14px; font-weight: 700; color: #e6edf3; margin-bottom: 4px; }
+.dcard-role  { font-size: 11px; color: var(--dim); line-height: 1.5; }
+.dcard-tag   { display: inline-block; font-size: 9px; font-family: monospace; letter-spacing: .5px;
+               padding: 2px 7px; border-radius: 8px; margin-top: 8px; }
+
+/* ══════════════════════════════════
+   SCENE 6 — OUTRO: Inspiration
+   ══════════════════════════════════ */
+#s6 .outro-small {
+  font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--green); font-family: monospace; margin-bottom: 20px;
+  opacity: 0; transition: opacity .5s ease;
+}
+#s6 .outro-small.show { opacity: 1; }
+
+#s6 .outro-big {
+  font-size: clamp(36px, 7vw, 88px);
+  font-weight: 900; letter-spacing: -3px; line-height: 1;
+  opacity: 0; transform: scale(.9);
+  transition: opacity .7s ease, transform .7s ease;
+}
+#s6 .outro-big.show { opacity: 1; transform: none; }
+.outro-line1 { color: #e6edf3; }
+.outro-line2 {
+  background: linear-gradient(90deg, var(--blue), var(--green), var(--orange));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+#s6 .outro-sub {
+  font-size: clamp(13px, 1.8vw, 18px); color: var(--dim);
+  margin-top: 20px; max-width: 560px;
+  opacity: 0; transition: opacity .6s .5s ease;
+}
+#s6 .outro-sub.show { opacity: 1; }
+
+.next-card {
+  margin-top: 36px;
+  background: rgba(88,166,255,.06);
+  border: 1px solid rgba(88,166,255,.3);
+  border-left: 3px solid var(--blue);
+  border-radius: 12px;
+  padding: 20px 28px;
+  text-align: left;
+  max-width: 480px;
+  opacity: 0; transform: translateY(20px);
+  transition: opacity .5s .9s ease, transform .5s .9s ease, border-color .3s, background .3s;
+  cursor: pointer;
+}
+.next-card:hover {
+  background: rgba(88,166,255,.1);
+  border-color: var(--blue);
+  transform: translateX(6px);
+}
+.next-card.show { opacity: 1; transform: none; }
+.next-card:hover { transform: translateX(6px); }
+.nc-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); font-family: monospace; margin-bottom: 8px; }
+.nc-title { font-size: 18px; font-weight: 700; color: #e6edf3; }
+.nc-desc  { font-size: 12px; color: var(--dim); margin-top: 5px; line-height: 1.5; }
+.nc-cta   { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--blue); font-family: monospace; }
+
+/* ── Glow pulse on certain elements ── */
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(88,166,255,.1); }
+  50%       { box-shadow: 0 0 40px rgba(88,166,255,.3); }
+}
+.glow { animation: glowPulse 3s ease-in-out infinite; }
+
+/* ── Scene transition overlay ── */
+.transition-flash {
+  position: absolute; inset: 0;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 200;
+}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="bg-gradient" id="bgGradient"></div>
+  <div class="bg-grid" id="bgGrid"></div>
+  <canvas id="particles"></canvas>
+  <div class="transition-flash" id="flash"></div>
+
+  <!-- Progress -->
+  <div class="progress-rail"><div class="progress-fill" id="pfill"></div></div>
+
+  <!-- HUD dots -->
+  <div class="hud" id="hud"></div>
+  <div class="tap-hint">CLICK · SPACE · →</div>
+
+  <!-- ══ SCENE 1: HOOK ══ -->
+  <div class="scene active" id="s1">
+    <div class="big-stat" id="stat1">96%</div>
+    <div class="stat-label" id="lbl1">DER INTERNET-SERVER WELTWEIT</div>
+    <div class="stat-sub" id="sub1">laufen auf Linux — auch der Server, der dir gerade diese Seite zeigt</div>
+  </div>
+
+  <!-- ══ SCENE 2: WAS IST LINUX ══ -->
+  <div class="scene" id="s2">
+    <div class="word-reveal" id="wordReveal">
+      <span class="word">Linux</span>
+      <span class="word">ist</span>
+      <span class="word">ein</span>
+      <span class="word accent">Betriebssystem</span>
+      <span class="word">—</span>
+      <br>
+      <span class="word" style="color:var(--dim); font-weight:400; font-size:.65em;">wie</span>
+      <span class="word" style="color:var(--dim); font-weight:500; font-size:.75em;">Windows</span>
+      <span class="word" style="color:var(--dim); font-weight:400; font-size:.65em;">oder</span>
+      <span class="word" style="color:var(--dim); font-weight:500; font-size:.75em;">macOS</span>
+    </div>
+    <div class="os-cards">
+      <div class="os-pill" id="p1">🪟 Windows</div>
+      <div class="os-pill" id="p2">🍎 macOS</div>
+      <div class="os-pill winner" id="p3">🐧 Linux <span class="badge">OPEN SOURCE · KOSTENLOS</span></div>
+    </div>
+  </div>
+
+  <!-- ══ SCENE 3: ÜBERALL ══ -->
+  <div class="scene" id="s3">
+    <div class="section-tag" id="s3tag">Es steckt überall</div>
+    <div class="headline" id="s3head">Linux läuft auf <span>Milliarden</span> Geräten</div>
+    <div class="bubble-grid">
+      <div class="bubble" id="b1"><div class="bubble-icon">🌐</div><div class="bubble-text"><div class="bubble-title">Web-Server</div><div class="bubble-sub">Apache, Nginx, Node.js</div><div class="bubble-count">~96% aller Server</div></div></div>
+      <div class="bubble" id="b2"><div class="bubble-icon">📱</div><div class="bubble-text"><div class="bubble-title">Android</div><div class="bubble-sub">Linux-Kern unter der Haube</div><div class="bubble-count">3,3 Mrd. Nutzer</div></div></div>
+      <div class="bubble" id="b3"><div class="bubble-icon">☁️</div><div class="bubble-text"><div class="bubble-title">Cloud & KI</div><div class="bubble-sub">AWS · Google · Azure</div><div class="bubble-count">Alle großen Clouds</div></div></div>
+      <div class="bubble" id="b4"><div class="bubble-icon">🚗</div><div class="bubble-text"><div class="bubble-title">Autos & IoT</div><div class="bubble-sub">Smart-TVs, Waschmaschinen</div><div class="bubble-count">Milliarden Geräte</div></div></div>
+      <div class="bubble" id="b5"><div class="bubble-icon">🚀</div><div class="bubble-text"><div class="bubble-title">SpaceX & NASA</div><div class="bubble-sub">Raumfahrt auf Linux</div><div class="bubble-count">Falcon 9 · ISS</div></div></div>
+      <div class="bubble" id="b6"><div class="bubble-icon">🥧</div><div class="bubble-text"><div class="bubble-title">Raspberry Pi</div><div class="bubble-sub">Lerncomputer für ~35€</div><div class="bubble-count">Zum Ausprobieren</div></div></div>
+    </div>
+  </div>
+
+  <!-- ══ SCENE 4: TERMINAL ══ -->
+  <div class="scene" id="s4">
+    <div class="intro-text" id="s4head">Und du kannst es <span>jetzt sofort</span><br>ausprobieren — im Browser</div>
+    <div class="cinematic-terminal" id="s4term">
+      <div class="t-bar">
+        <div class="d d-r"></div><div class="d d-y"></div><div class="d d-g"></div>
+        <div class="t-bar-title">webminal.org — Linux im Browser</div>
+      </div>
+      <div class="t-body" id="t4body">
+        <div class="t-line">
+          <span class="t-prompt">user@linux:~$</span>
+          <span class="t-cmd" id="tc1"></span>
+          <span class="cursor-blink" id="tcur1"></span>
+        </div>
+        <div class="t-out" id="to1" style="display:none">Linux <span class="hl">5.15.0-91-generic</span> — dein Linux-Kern</div>
+        <div class="t-line" id="tl2" style="display:none; margin-top:8px">
+          <span class="t-prompt">user@linux:~$</span>
+          <span class="t-cmd" id="tc2"></span>
+          <span class="cursor-blink" id="tcur2"></span>
+        </div>
+        <div class="t-out" id="to2" style="display:none">NAME=<span class="hl2">"Ubuntu"</span> VERSION=<span class="hl">"22.04 LTS"</span></div>
+        <div class="t-line" id="tl3" style="display:none; margin-top:8px">
+          <span class="t-prompt">user@linux:~$</span>
+          <span class="t-cmd" id="tc3"></span>
+          <span class="cursor-blink" id="tcur3"></span>
+        </div>
+        <div class="t-out" id="to3" style="display:none">total 0 · <span class="hl2">Dokumente</span> · <span class="hl2">Downloads</span> · <span class="hl2">Bilder</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SCENE 5: DISTROS ══ -->
+  <div class="scene" id="s5">
+    <div class="hero-text" id="s5head">Wähle dein <span>Linux-Abenteuer</span></div>
+    <div class="sub" id="s5sub">Der Kern ist derselbe — die Erfahrung ist verschieden</div>
+    <div class="distro-row">
+      <div class="dcard" id="dc1">
+        <div class="dcard-emoji">🟠</div>
+        <div class="dcard-name">Ubuntu</div>
+        <div class="dcard-role">Für Einsteiger. Viel Hilfe online, einfach zu starten.</div>
+        <div class="dcard-tag" style="background:rgba(233,84,32,.15);color:#e95420">★ Empfohlen</div>
+      </div>
+      <div class="dcard" id="dc2">
+        <div class="dcard-emoji">🔴</div>
+        <div class="dcard-name">Debian</div>
+        <div class="dcard-role">Ultrastabil. Läuft jahrelang ohne Neustart auf Servern.</div>
+        <div class="dcard-tag" style="background:rgba(215,10,83,.15);color:#d70a53">Server</div>
+      </div>
+      <div class="dcard" id="dc3">
+        <div class="dcard-emoji">🫐</div>
+        <div class="dcard-name">Pi OS</div>
+        <div class="dcard-role">Extra für den Raspberry Pi Mini-Computer gemacht.</div>
+        <div class="dcard-tag" style="background:rgba(188,140,255,.15);color:var(--purple)">Basteln</div>
+      </div>
+      <div class="dcard" id="dc4">
+        <div class="dcard-emoji">⚫</div>
+        <div class="dcard-name">Kali</div>
+        <div class="dcard-role">Für Sicherheitsforschung. Erst Grundlagen lernen!</div>
+        <div class="dcard-tag" style="background:rgba(63,185,80,.15);color:var(--green)">Advanced</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SCENE 6: OUTRO ══ -->
+  <div class="scene" id="s6">
+    <div class="outro-small" id="s6tag">Lektion 01 · Abgeschlossen</div>
+    <div class="outro-big" id="s6big">
+      <div class="outro-line1">Du verstehst jetzt</div>
+      <div class="outro-line2">Was Linux ist.</div>
+    </div>
+    <div class="outro-sub" id="s6sub">
+      Das System, das die Welt antreibt — und das du ab heute selbst benutzen kannst.
+    </div>
+    <div class="next-card" id="s6next">
+      <div class="nc-label">Nächste Lektion</div>
+      <div class="nc-title">02 · Terminal: Erste Schritte</div>
+      <div class="nc-desc">Dein erstes echtes Kommando eingeben — und warum Tippen mächtiger ist als Klicken.</div>
+      <div class="nc-cta"><span style="color:var(--green)">▶</span> Weiter entdecken →</div>
+    </div>
+  </div>
+
+</div><!-- /stage -->
+
+<script>
+// ═══════════════════════════════════════
+// AUDIO ENGINE (Web Audio API)
+// ═══════════════════════════════════════
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+
+function playTone(freq, type = 'sine', duration = 0.15, vol = 0.08, delay = 0) {
+  const osc = AC.createOscillator();
+  const gain = AC.createGain();
+  osc.connect(gain); gain.connect(AC.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, AC.currentTime + delay);
+  osc.frequency.exponentialRampToValueAtTime(freq * .5, AC.currentTime + delay + duration);
+  gain.gain.setValueAtTime(0, AC.currentTime + delay);
+  gain.gain.linearRampToValueAtTime(vol, AC.currentTime + delay + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + delay + duration);
+  osc.start(AC.currentTime + delay);
+  osc.stop(AC.currentTime + delay + duration + 0.05);
+}
+
+function playChord(freqs, type = 'sine', duration = 0.4, vol = 0.05) {
+  freqs.forEach((f, i) => playTone(f, type, duration, vol, i * 0.06));
+}
+
+function playTransition() {
+  // Swoosh up
+  playChord([220, 330, 440], 'sine', 0.3, 0.06);
+  setTimeout(() => playChord([440, 550, 660], 'sine', 0.25, 0.05), 120);
+}
+
+function playReveal() {
+  playTone(660, 'sine', 0.12, 0.07);
+}
+
+function playClick() {
+  playTone(880, 'square', 0.04, 0.04);
+}
+
+function playSuccess() {
+  [523, 659, 784, 1047].forEach((f, i) =>
+    setTimeout(() => playTone(f, 'sine', 0.2, 0.08), i * 80)
+  );
+}
+
+function playTypingTick() {
+  playTone(1200 + Math.random() * 400, 'square', 0.02, 0.02);
+}
+
+function playAmbient() {
+  // Subtle pad under scene 6
+  [110, 165, 220].forEach(f => {
+    const osc = AC.createOscillator();
+    const gain = AC.createGain();
+    osc.connect(gain); gain.connect(AC.destination);
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    gain.gain.setValueAtTime(0, AC.currentTime);
+    gain.gain.linearRampToValueAtTime(0.025, AC.currentTime + 1);
+    gain.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 4);
+    osc.start(); osc.stop(AC.currentTime + 4.5);
+  });
+}
+
+// ═══════════════════════════════════════
+// PARTICLES
+// ═══════════════════════════════════════
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function spawnBurst(n = 30) {
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const colors = ['#58a6ff','#3fb950','#f0883e','#bc8cff','#ff6eb4'];
+  for (let i = 0; i < n; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 6;
+    particles.push({
+      x: cx, y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      size: 2 + Math.random() * 4,
+      life: 1, decay: .012 + Math.random() * .015
+    });
+  }
+}
+
+function spawnFloating() {
+  const colors = ['#58a6ff30','#3fb95030','#bc8cff30'];
+  for (let i = 0; i < 3; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: canvas.height + 20,
+      vx: (Math.random() - .5) * .4,
+      vy: -(0.4 + Math.random() * 0.6),
+      color: colors[Math.floor(Math.random() * colors.length)],
+      size: 1 + Math.random() * 2,
+      life: .6, decay: .003, floating: true
+    });
+  }
+}
+
+setInterval(spawnFloating, 400);
+
+function animParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    p.x += p.vx; p.y += p.vy;
+    if (!p.floating) p.vy += .15; // gravity
+    p.life -= p.decay;
+  });
+  requestAnimationFrame(animParticles);
+}
+animParticles();
+
+// ═══════════════════════════════════════
+// SCENE ENGINE
+// ═══════════════════════════════════════
+const SCENES = ['s1','s2','s3','s4','s5','s6'];
+const DURATIONS = [5000, 7000, 8000, 10000, 8000, 99999];
+let cur = 0, isPlaying = true, sceneTimer = null;
+
+const bgColors = [
+  'radial-gradient(ellipse 80% 60% at 50% 50%, #0d1f3c 0%, #04070d 70%)',
+  'radial-gradient(ellipse 80% 60% at 40% 50%, #0d1f2c 0%, #04070d 70%)',
+  'radial-gradient(ellipse 80% 60% at 50% 40%, #0a1f15 0%, #04070d 70%)',
+  'radial-gradient(ellipse 80% 60% at 60% 50%, #1f140a 0%, #04070d 70%)',
+  'radial-gradient(ellipse 80% 60% at 50% 50%, #1a0f2a 0%, #04070d 70%)',
+  'radial-gradient(ellipse 60% 50% at 50% 50%, #0a1a2a 0%, #04070d 70%)',
+];
+
+// Build HUD
+const hud = document.getElementById('hud');
+SCENES.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'hud-dot' + (i === 0 ? ' active' : '');
+  d.addEventListener('click', e => { e.stopPropagation(); goTo(i); });
+  hud.appendChild(d);
+});
+
+// Typing helper
+function typeInto(el, text, speed = 50) {
+  return new Promise(resolve => {
+    el.textContent = '';
+    let i = 0;
+    const iv = setInterval(() => {
+      el.textContent += text[i++];
+      playTypingTick();
+      if (i >= text.length) { clearInterval(iv); resolve(); }
+    }, speed);
+  });
+}
+
+// Flash transition
+function flashTransition(cb) {
+  const flash = document.getElementById('flash');
+  flash.style.transition = 'opacity .08s ease';
+  flash.style.opacity = '.18';
+  setTimeout(() => {
+    flash.style.transition = 'opacity .35s ease';
+    flash.style.opacity = '0';
+    cb && cb();
+  }, 80);
+}
+
+// ── Per-scene animations ──
+async function animateScene(idx) {
+  if (idx === 0) {
+    setTimeout(() => { document.getElementById('stat1').classList.add('show'); playChord([330,440,550],'sine',.5,.08); }, 200);
+    setTimeout(() => { document.getElementById('lbl1').classList.add('show'); playReveal(); }, 900);
+    setTimeout(() => document.getElementById('sub1').classList.add('show'), 1500);
+  }
+
+  if (idx === 1) {
+    const words = document.querySelectorAll('#wordReveal .word');
+    words.forEach((w, i) => {
+      setTimeout(() => { w.classList.add('show'); playReveal(); }, 200 + i * 120);
+    });
+    setTimeout(() => { document.getElementById('p1').classList.add('show'); }, 1200);
+    setTimeout(() => { document.getElementById('p2').classList.add('show'); }, 1450);
+    setTimeout(() => { document.getElementById('p3').classList.add('show'); playSuccess(); spawnBurst(20); }, 1700);
+  }
+
+  if (idx === 2) {
+    setTimeout(() => { document.getElementById('s3tag').classList.add('show'); }, 100);
+    setTimeout(() => { document.getElementById('s3head').classList.add('show'); playChord([220,330],'sine',.4,.06); }, 400);
+    ['b1','b2','b3','b4','b5','b6'].forEach((id, i) => {
+      setTimeout(() => { document.getElementById(id).classList.add('show'); playReveal(); }, 800 + i * 200);
+    });
+  }
+
+  if (idx === 3) {
+    // Reset
+    ['tc1','tc2','tc3'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent=''; });
+    ['to1','to2','to3','tl2','tl3'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display='none'; });
+    ['tcur1','tcur2','tcur3'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display=''; });
+
+    document.getElementById('s4head').classList.add('show');
+    setTimeout(async () => {
+      document.getElementById('s4term').classList.add('show');
+      await new Promise(r => setTimeout(r, 600));
+
+      await typeInto(document.getElementById('tc1'), 'uname -r', 45);
+      document.getElementById('tcur1').style.display = 'none';
+      document.getElementById('to1').style.display = '';
+      playReveal();
+
+      await new Promise(r => setTimeout(r, 700));
+      document.getElementById('tl2').style.display = '';
+      await typeInto(document.getElementById('tc2'), 'cat /etc/os-release', 40);
+      document.getElementById('tcur2').style.display = 'none';
+      document.getElementById('to2').style.display = '';
+      playReveal();
+
+      await new Promise(r => setTimeout(r, 700));
+      document.getElementById('tl3').style.display = '';
+      await typeInto(document.getElementById('tc3'), 'ls ~', 60);
+      document.getElementById('tcur3').style.display = 'none';
+      document.getElementById('to3').style.display = '';
+      playSuccess();
+    }, 400);
+  }
+
+  if (idx === 4) {
+    setTimeout(() => { document.getElementById('s5head').classList.add('show'); playChord([330,440,550],'sine',.4,.06); }, 200);
+    setTimeout(() => document.getElementById('s5sub').classList.add('show'), 500);
+    ['dc1','dc2','dc3','dc4'].forEach((id, i) => {
+      setTimeout(() => { document.getElementById(id).classList.add('show'); playReveal(); }, 700 + i * 180);
+    });
+  }
+
+  if (idx === 5) {
+    setTimeout(() => { document.getElementById('s6tag').classList.add('show'); }, 100);
+    setTimeout(() => {
+      document.getElementById('s6big').classList.add('show');
+      playAmbient();
+      spawnBurst(50);
+    }, 400);
+    setTimeout(() => document.getElementById('s6sub').classList.add('show'), 900);
+    setTimeout(() => { document.getElementById('s6next').classList.add('show'); playSuccess(); }, 1300);
+  }
+}
+
+// Reset scene visuals
+function resetScene(idx) {
+  const s = document.getElementById(SCENES[idx]);
+  s.querySelectorAll('.show, .revealed').forEach(el => el.classList.remove('show','revealed'));
+  // Reset terminal specifics
+  if (idx === 3) {
+    ['tc1','tc2','tc3'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent=''; });
+    ['to1','to2','to3','tl2','tl3'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display='none'; });
+  }
+}
+
+function goTo(idx, flash = true) {
+  if (idx < 0 || idx >= SCENES.length) return;
+  if (AC.state === 'suspended') AC.resume();
+  playClick();
+
+  clearTimeout(sceneTimer);
+
+  const prev = cur;
+  const run = () => {
+    document.getElementById(SCENES[prev]).classList.remove('active');
+    document.querySelectorAll('.hud-dot')[prev].classList.remove('active');
+    resetScene(prev);
+
+    cur = idx;
+    document.getElementById(SCENES[cur]).classList.add('active');
+    document.querySelectorAll('.hud-dot')[cur].classList.add('active');
+    document.getElementById('bgGradient').style.background = bgColors[cur];
+    document.getElementById('bgGrid').classList.toggle('show', cur >= 1);
+
+    animateScene(cur);
+    playTransition();
+    startTimer();
+  };
+
+  if (flash) {
+    flashTransition(run);
+  } else {
+    run();
+  }
+}
+
+function startTimer() {
+  clearTimeout(sceneTimer);
+  const dur = DURATIONS[cur];
+  const fill = document.getElementById('pfill');
+  fill.style.transition = 'none'; fill.style.width = '0%';
+  if (!isPlaying || dur >= 90000) return;
+  requestAnimationFrame(() => {
+    fill.style.transition = `width ${dur}ms linear`;
+    fill.style.width = '100%';
+  });
+  sceneTimer = setTimeout(() => { if (isPlaying) goTo(cur + 1); }, dur);
+}
+
+// Click to advance
+document.getElementById('stage').addEventListener('click', () => {
+  if (cur < SCENES.length - 1) goTo(cur + 1);
+});
+
+// Keys
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); if (cur < SCENES.length-1) goTo(cur+1); }
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); if (cur > 0) goTo(cur-1); }
+});
+
+// Start
+animateScene(0);
+startTimer();
+</script>
+</body>
+</html>

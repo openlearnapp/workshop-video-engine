@@ -1,0 +1,239 @@
+- generic [active] [ref=e1]:
+  - navigation [ref=e2]:
+    - link "🎓 OpenLearn" [ref=e3] [cursor=pointer]:
+      - /url: "#"
+      - generic [ref=e4]: 🎓
+      - text: OpenLearn
+    - generic [ref=e5]:
+      - link "Workshops" [ref=e6] [cursor=pointer]:
+        - /url: "#workshops"
+      - link "Features" [ref=e7] [cursor=pointer]:
+        - /url: "#features"
+      - link "Creators" [ref=e8] [cursor=pointer]:
+        - /url: "#"
+    - link "Jetzt starten →" [ref=e9] [cursor=pointer]:
+      - /url: "#workshops"
+  - generic [ref=e11]:
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - generic [ref=e14]: 🇩🇪
+        - text: Deutsch
+      - generic [ref=e15]:
+        - generic [ref=e16]: 🇬🇧
+        - text: English
+      - generic [ref=e17]:
+        - generic [ref=e18]: 🇮🇷
+        - text: فارسی
+      - generic [ref=e19]:
+        - generic [ref=e20]: 🇸🇦
+        - text: العربية
+    - heading "Lerne Linux" [level=1] [ref=e21]:
+      - text: Lerne
+      - generic [ref=e23]: Linux
+    - paragraph [ref=e25]: Interaktive Workshops mit echten Beispielen — in deiner Sprache, in deinem Tempo, kostenlos und open source.
+    - generic [ref=e26]:
+      - link "Workshops entdecken" [ref=e27] [cursor=pointer]:
+        - /url: "#workshops"
+      - link "Wie es funktioniert →" [ref=e28] [cursor=pointer]:
+        - /url: "#how"
+    - generic [ref=e29]:
+      - generic [ref=e30]: Open Source
+      - generic [ref=e32]: 4 Sprachen
+      - generic [ref=e34]: Kein Account nötig
+      - generic [ref=e36]: Läuft offline
+  - generic [ref=e39]:
+    - generic [ref=e40]:
+      - generic [ref=e41]: Workshops entdecken
+      - heading "Was willst du lernen?" [level=2] [ref=e42]
+      - paragraph [ref=e43]: Wähle ein Thema — jeder Workshop hat Lektionen, Beispiele und echte Übungen.
+    - generic [ref=e44]:
+      - link "🐧 Linux Grundlagen Technik Terminal, Dateisystem, Prozesse — vom ersten Befehl bis zum eigenen Shell-Script. 🇩🇪 🇬🇧 🇮🇷 🇸🇦 12 Lektionen →" [ref=e45] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=e46]:
+          - generic [ref=e47]: 🐧
+          - generic [ref=e48]:
+            - generic [ref=e49]: Linux Grundlagen
+            - generic [ref=e50]: Technik
+        - generic [ref=e51]: Terminal, Dateisystem, Prozesse — vom ersten Befehl bis zum eigenen Shell-Script.
+        - generic [ref=e52]:
+          - generic [ref=e53]:
+            - generic [ref=e54]: 🇩🇪
+            - generic [ref=e55]: 🇬🇧
+            - generic [ref=e56]: 🇮🇷
+            - generic [ref=e57]: 🇸🇦
+          - generic [ref=e58]: 12 Lektionen
+          - generic [ref=e59]: →
+      - link "🇬🇧 Englisch lernen Sprache Vokabeln, Grammatik und echte Sätze — von Deutsch aus Englisch lernen mit Audioaussprache. 🇩🇪 🇬🇧 🇮🇷 🇸🇦 8 Lektionen →" [ref=e60] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=e61]:
+          - generic [ref=e62]: 🇬🇧
+          - generic [ref=e63]:
+            - generic [ref=e64]: Englisch lernen
+            - generic [ref=e65]: Sprache
+        - generic [ref=e66]: Vokabeln, Grammatik und echte Sätze — von Deutsch aus Englisch lernen mit Audioaussprache.
+        - generic [ref=e67]:
+          - generic [ref=e68]:
+            - generic [ref=e69]: 🇩🇪
+            - generic [ref=e70]: 🇬🇧
+            - generic [ref=e71]: 🇮🇷
+            - generic [ref=e72]: 🇸🇦
+          - generic [ref=e73]: 8 Lektionen
+          - generic [ref=e74]: →
+      - link "🇮🇷 Farsi lernen Sprache Persisch lesen, schreiben und sprechen — mit phonetischer Umschrift für Einsteiger. 🇩🇪 🇬🇧 🇮🇷 🇸🇦 10 Lektionen →" [ref=e75] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=e76]:
+          - generic [ref=e77]: 🇮🇷
+          - generic [ref=e78]:
+            - generic [ref=e79]: Farsi lernen
+            - generic [ref=e80]: Sprache
+        - generic [ref=e81]: Persisch lesen, schreiben und sprechen — mit phonetischer Umschrift für Einsteiger.
+        - generic [ref=e82]:
+          - generic [ref=e83]:
+            - generic [ref=e84]: 🇩🇪
+            - generic [ref=e85]: 🇬🇧
+            - generic [ref=e86]: 🇮🇷
+            - generic [ref=e87]: 🇸🇦
+          - generic [ref=e88]: 10 Lektionen
+          - generic [ref=e89]: →
+      - link "🇸🇦 Arabisch lernen Sprache Arabisches Alphabet, Vokabeln und Phrasen — strukturiert von Lektion zu Lektion. 🇩🇪 🇬🇧 🇮🇷 🇸🇦 9 Lektionen →" [ref=e90] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=e91]:
+          - generic [ref=e92]: 🇸🇦
+          - generic [ref=e93]:
+            - generic [ref=e94]: Arabisch lernen
+            - generic [ref=e95]: Sprache
+        - generic [ref=e96]: Arabisches Alphabet, Vokabeln und Phrasen — strukturiert von Lektion zu Lektion.
+        - generic [ref=e97]:
+          - generic [ref=e98]:
+            - generic [ref=e99]: 🇩🇪
+            - generic [ref=e100]: 🇬🇧
+            - generic [ref=e101]: 🇮🇷
+            - generic [ref=e102]: 🇸🇦
+          - generic [ref=e103]: 9 Lektionen
+          - generic [ref=e104]: →
+      - link "🌟 Milas Abenteuer Geschichte Eine interaktive Geschichte für Kinder — Lesen und Verstehen auf spielerische Art. 🇩🇪 5 Kapitel →" [ref=e105] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=e106]:
+          - generic [ref=e107]: 🌟
+          - generic [ref=e108]:
+            - generic [ref=e109]: Milas Abenteuer
+            - generic [ref=e110]: Geschichte
+        - generic [ref=e111]: Eine interaktive Geschichte für Kinder — Lesen und Verstehen auf spielerische Art.
+        - generic [ref=e112]:
+          - generic [ref=e114]: 🇩🇪
+          - generic [ref=e115]: 5 Kapitel
+          - generic [ref=e116]: →
+      - link "➕ Deinen Workshop erstellen Creator Du hast Wissen — teile es. Erstelle einen Workshop mit YAML und veröffentliche ihn für alle. Workshop erstellen →":
+        - /url: "#"
+        - generic:
+          - generic: ➕
+          - generic:
+            - generic: Deinen Workshop erstellen
+            - generic: Creator
+        - generic: Du hast Wissen — teile es. Erstelle einen Workshop mit YAML und veröffentliche ihn für alle.
+        - generic:
+          - generic: Workshop erstellen →
+  - generic [ref=e118]:
+    - generic [ref=e119]:
+      - generic [ref=e120]: So funktioniert's
+      - heading "Dein Lernpfad" [level=2] [ref=e121]
+      - paragraph [ref=e122]: Kein Login, kein Abo — einfach öffnen und loslegen. Dein Fortschritt bleibt lokal gespeichert.
+    - generic [ref=e123]:
+      - generic [ref=e124]: Von Null zum ersten Terminal-Befehl
+      - generic [ref=e125]: Jede Lektion baut auf der vorherigen auf — du siehst genau, wo du stehst.
+      - generic [ref=e126]:
+        - generic [ref=e127]:
+          - generic [ref=e128]: ✓
+          - generic [ref=e129]:
+            - text: Sprache
+            - text: wählen
+        - generic [ref=e130]:
+          - generic [ref=e131]: ✓
+          - generic [ref=e132]:
+            - text: Workshop
+            - text: öffnen
+        - generic [ref=e133]:
+          - generic [ref=e134]: ▶
+          - generic [ref=e135]:
+            - text: Lektion 1
+            - text: starten
+        - generic [ref=e136]:
+          - generic [ref=e137]: ○
+          - generic [ref=e138]:
+            - text: Befehle
+            - text: üben
+        - generic [ref=e139]:
+          - generic [ref=e140]: ○
+          - generic [ref=e141]:
+            - text: Weiter
+            - text: kommen
+        - generic [ref=e142]:
+          - generic [ref=e143]: 🏁
+          - generic [ref=e144]:
+            - text: Workshop
+            - text: fertig
+    - generic [ref=e145]:
+      - generic [ref=e150]: Lektion 01 · Was ist Linux? · Terminal-Beispiele
+      - generic [ref=e151]:
+        - generic [ref=e152]:
+          - generic [ref=e153]: $
+          - generic [ref=e154]: uname -r
+          - generic [ref=e155]: // Welche Linux-Version läuft?
+        - generic [ref=e156]: 5.15.0-91-generic
+        - generic [ref=e157]:
+          - generic [ref=e158]: $
+          - generic [ref=e159]: cat /etc/os-release
+          - generic [ref=e160]: // Welche Distribution?
+        - generic [ref=e161]: NAME="Ubuntu" VERSION="22.04.3 LTS"
+        - generic [ref=e162]:
+          - generic [ref=e163]: $
+          - generic [ref=e164]: ls /
+          - generic [ref=e165]: // Das Wurzel-Verzeichnis
+        - generic [ref=e166]: bin boot dev etc home lib proc root tmp usr var
+  - generic [ref=e168]:
+    - generic [ref=e169]:
+      - generic [ref=e170]: Features
+      - heading "Alles was du brauchst" [level=2] [ref=e171]
+    - generic [ref=e172]:
+      - generic [ref=e173]:
+        - generic [ref=e174]: 🎧
+        - generic [ref=e175]: Audio-Aussprache
+        - generic [ref=e176]: Jedes Beispiel vorlesen lassen — ideal für Sprachlerner. Verschiedene Geschwindigkeiten.
+      - generic [ref=e177]:
+        - generic [ref=e178]: 📊
+        - generic [ref=e179]: Fortschritt tracken
+        - generic [ref=e180]: Lernpunkte abhaken, Fortschritt wird lokal gespeichert — kein Account nötig.
+      - generic [ref=e181]:
+        - generic [ref=e182]: ✏️
+        - generic [ref=e183]: Interaktive Tests
+        - generic [ref=e184]: Eingabe-, Multiple-Choice- und Select-Aufgaben — sofortiges Feedback.
+      - generic [ref=e185]:
+        - generic [ref=e186]: 🌍
+        - generic [ref=e187]: 4 Sprachen
+        - generic [ref=e188]: Deutsch, English, فارسی, العربية — alle Workshops in allen Sprachen verfügbar.
+      - generic [ref=e189]:
+        - generic [ref=e190]: 📡
+        - generic [ref=e191]: Externe Workshops
+        - generic [ref=e192]: Eigene Workshop-URL hinzufügen — die App lädt ihn automatisch zur Laufzeit.
+      - generic [ref=e193]:
+        - generic [ref=e194]: 🔒
+        - generic [ref=e195]: Datenschutz first
+        - generic [ref=e196]: Kein Tracking, keine Cookies, kein Server — alles bleibt auf deinem Gerät.
+  - generic [ref=e199]:
+    - generic [ref=e200]:
+      - generic [ref=e201]: Open Source — für alle. Von allen.
+      - generic [ref=e202]: Jeder kann Workshops erstellen, übersetzen und veröffentlichen. Der Code ist offen, die Plattform gehört der Community.
+    - generic [ref=e203]:
+      - link "Workshop erstellen →" [ref=e204] [cursor=pointer]:
+        - /url: "#"
+      - link "GitHub ↗" [ref=e205] [cursor=pointer]:
+        - /url: "#"
+  - contentinfo [ref=e206]:
+    - generic [ref=e207]: 🎓 OpenLearn
+    - generic [ref=e208]:
+      - link "open-learn.app" [ref=e209] [cursor=pointer]:
+        - /url: "#"
+      - link "GitHub" [ref=e210] [cursor=pointer]:
+        - /url: "#"
+      - link "Creators" [ref=e211] [cursor=pointer]:
+        - /url: "#"

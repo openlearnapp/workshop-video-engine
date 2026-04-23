@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Linux Grundlagen — Cinematic Trailer</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: #000;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ── Stage: 16:9 inside letterbox ── */
+.stage {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  background: #000;
+}
+
+/* ── Cinematic letterbox bars ── */
+.letterbox {
+  position: absolute; left: 0; right: 0; height: 0;
+  background: #000; z-index: 80;
+  transition: height .8s cubic-bezier(.4,0,.2,1);
+}
+.letterbox.top    { top: 0; }
+.letterbox.bottom { bottom: 0; }
+.letterbox.active { height: 11vh; }
+
+/* ── Canvas layers ── */
+#cvStars, #cvFx { position:absolute; inset:0; pointer-events:none; }
+#cvFx { z-index: 10; }
+
+/* ── Film grain ── */
+.grain {
+  position: absolute; inset: 0; z-index: 11; pointer-events: none;
+  opacity: .04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain .1s steps(1) infinite;
+}
+@keyframes grain {
+  0%{background-position:0 0}   20%{background-position:-30px 40px}
+  40%{background-position:20px -20px} 60%{background-position:-40px 60px}
+  80%{background-position:30px -50px} 100%{background-position:0 0}
+}
+
+/* ── Vignette ── */
+.vignette {
+  position: absolute; inset: 0; z-index: 12; pointer-events: none;
+  background: radial-gradient(ellipse 90% 80% at 50% 50%, transparent 50%, rgba(0,0,0,.75) 100%);
+}
+
+/* ── All text layers sit above canvas ── */
+.txt-layer {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  pointer-events: none;
+}
+
+/* ── Generic text atoms ── */
+.atom {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+/* HOOK lines */
+.hook-line {
+  font-size: clamp(18px, 2.8vw, 34px);
+  font-weight: 300;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.7);
+}
+
+/* STAT impact */
+.stat-number {
+  font-size: clamp(90px, 20vw, 260px);
+  font-weight: 900;
+  letter-spacing: -6px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 80px rgba(88,166,255,.6), 0 0 160px rgba(88,166,255,.3);
+}
+.stat-unit {
+  font-size: clamp(13px, 1.8vw, 20px);
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.5);
+  margin-top: 8px;
+}
+
+/* BIG QUESTION */
+.question {
+  font-size: clamp(20px, 3.5vw, 46px);
+  font-weight: 200;
+  letter-spacing: 2px;
+  color: rgba(255,255,255,.6);
+  max-width: 700px;
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* MEGA REVEAL */
+.mega-title {
+  font-size: clamp(80px, 18vw, 230px);
+  font-weight: 900;
+  letter-spacing: -4px;
+  line-height: 1;
+  background: linear-gradient(160deg, #ffffff 0%, #58a6ff 40%, #3fb950 70%, #ffffff 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 40px rgba(88,166,255,.5));
+}
+
+/* MONTAGE cuts */
+.cut-label {
+  font-size: clamp(11px, 1.5vw, 16px);
+  font-weight: 700;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.4);
+}
+.cut-value {
+  font-size: clamp(32px, 6vw, 80px);
+  font-weight: 800;
+  letter-spacing: -2px;
+  color: #fff;
+  margin-top: 4px;
+}
+
+/* PERSONAL line */
+.personal {
+  font-size: clamp(18px, 3vw, 42px);
+  font-weight: 300;
+  letter-spacing: 2px;
+  color: rgba(255,255,255,.8);
+  line-height: 1.4;
+  text-align: center;
+  max-width: 680px;
+}
+.personal strong {
+  font-weight: 800;
+  color: #fff;
+  display: block;
+  font-size: 1.3em;
+  letter-spacing: -1px;
+}
+
+/* TITLE CARD */
+.title-series {
+  font-size: clamp(9px, 1.2vw, 13px);
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.35);
+  font-family: monospace;
+  margin-bottom: 16px;
+}
+.title-main {
+  font-size: clamp(36px, 7vw, 96px);
+  font-weight: 900;
+  letter-spacing: -3px;
+  color: #fff;
+  text-align: center;
+  line-height: 1;
+}
+.title-lesson {
+  font-size: clamp(12px, 1.5vw, 17px);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.4);
+  margin-top: 18px;
+  font-family: monospace;
+}
+
+/* CTA */
+.cta-btn {
+  display: inline-flex; align-items: center; gap: 12px;
+  background: rgba(88,166,255,.12);
+  border: 1px solid rgba(88,166,255,.5);
+  border-radius: 50px;
+  padding: 14px 36px;
+  font-size: clamp(14px, 1.8vw, 20px);
+  font-weight: 600;
+  color: #58a6ff;
+  letter-spacing: 1px;
+  cursor: pointer;
+  pointer-events: auto;
+  margin-top: 32px;
+  transition: background .3s, border-color .3s, transform .2s;
+  animation: ctaPulse 2s ease-in-out infinite;
+}
+.cta-btn:hover { background: rgba(88,166,255,.22); transform: scale(1.04); }
+@keyframes ctaPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(88,166,255,.3); }
+  50%      { box-shadow: 0 0 0 14px rgba(88,166,255,0); }
+}
+
+/* ── Flash overlay ── */
+.flash-white {
+  position: absolute; inset: 0; z-index: 70;
+  background: #fff; opacity: 0; pointer-events: none;
+  transition: opacity .05s;
+}
+
+/* ── Color tint layer ── */
+.tint {
+  position: absolute; inset: 0; z-index: 9;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  pointer-events: none;
+}
+
+/* ── Replay button ── */
+.replay {
+  position: absolute; top: 20px; right: 24px; z-index: 90;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.4);
+  font-size: 12px; letter-spacing: 2px;
+  padding: 6px 14px; border-radius: 20px;
+  cursor: pointer;
+  font-family: monospace;
+  transition: color .2s, border-color .2s;
+  opacity: 0;
+  pointer-events: none;
+}
+.replay.show { opacity: 1; pointer-events: auto; }
+.replay:hover { color: #fff; border-color: rgba(255,255,255,.3); }
+
+/* ── Progress thin line ── */
+.progress-line {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 2px; z-index: 90;
+  background: rgba(255,255,255,.06);
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #58a6ff, #3fb950);
+  width: 0;
+  transition: width linear;
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <!-- Layers -->
+  <canvas id="cvStars"></canvas>
+  <div class="tint" id="tintBlue"  style="background:radial-gradient(ellipse at 50% 50%, rgba(88,166,255,.12), transparent 70%)"></div>
+  <div class="tint" id="tintGreen" style="background:radial-gradient(ellipse at 50% 50%, rgba(63,185,80,.1), transparent 70%)"></div>
+  <div class="tint" id="tintRed"   style="background:radial-gradient(ellipse at 50% 50%, rgba(240,136,62,.1), transparent 70%)"></div>
+  <canvas id="cvFx"></canvas>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <!-- Letterbox -->
+  <div class="letterbox top"    id="lbTop"></div>
+  <div class="letterbox bottom" id="lbBot"></div>
+
+  <!-- Flash -->
+  <div class="flash-white" id="flash"></div>
+
+  <!-- Text layer — all atoms injected here -->
+  <div class="txt-layer" id="txtLayer"></div>
+
+  <!-- Progress -->
+  <div class="progress-line"><div class="progress-fill" id="pfill"></div></div>
+
+  <!-- Replay -->
+  <button class="replay" id="replayBtn" onclick="startTrailer()">↺ REPLAY</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// AUDIO ENGINE
+// ══════════════════════════════════════════════
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+
+function note(freq, type, dur, vol, t = 0, attack = .01, release = .1) {
+  const osc  = AC.createOscillator();
+  const gain = AC.createGain();
+  const now  = AC.currentTime + t;
+  osc.connect(gain); gain.connect(AC.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(vol, now + attack);
+  gain.gain.exponentialRampToValueAtTime(.0001, now + dur);
+  osc.start(now); osc.stop(now + dur + .1);
+}
+
+function bass(freq, dur, vol = .18, t = 0) {
+  note(freq,      'sawtooth', dur * .3, vol * .6, t, .005, .05);
+  note(freq * .5, 'sine',     dur,      vol,      t, .005, .3);
+}
+
+function impact(t = 0) {
+  bass(55, .8, .22, t);
+  note(110, 'sawtooth', .4, .06, t);
+  // high crack
+  const buf = AC.createBuffer(1, AC.sampleRate * .05, AC.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = AC.createBufferSource();
+  const g = AC.createGain(); src.connect(g); g.connect(AC.destination);
+  g.gain.setValueAtTime(.3, AC.currentTime + t);
+  g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + t + .08);
+  src.buffer = buf; src.start(AC.currentTime + t);
+}
+
+function swell(t = 0, dur = 2.5) {
+  // Tense strings swell
+  [[220,.04],[277,.03],[330,.05],[440,.03]].forEach(([f, v]) => {
+    note(f, 'sawtooth', dur, v, t, .6, .4);
+  });
+  note(110, 'sine', dur + .5, .08, t, .8, .6);
+}
+
+function epicChord(t = 0, dur = 3) {
+  [[196,.1],[247,.08],[294,.1],[392,.09],[494,.07],[587,.06]].forEach(([f, v]) => {
+    note(f, 'sine', dur, v, t, .08, .8);
+    note(f, 'sawtooth', dur * .8, v * .3, t + .05, .06, .5);
+  });
+  bass(98, dur * 1.2, .25, t);
+}
+
+function tick(t = 0) {
+  note(1400, 'square', .025, .06, t);
+}
+
+function triumph(t = 0) {
+  const mel = [392, 494, 587, 784];
+  mel.forEach((f, i) => note(f, 'sine', .3, .1, t + i * .1, .02, .15));
+  bass(98, 1.2, .2, t);
+  note(1176, 'sine', .2, .06, t + .4);
+}
+
+function ambientDrone(t = 0, dur = 4) {
+  [[55,.06],[82,.04],[110,.05]].forEach(([f, v]) => {
+    note(f, 'sine', dur, v, t, 1.5, 1.0);
+  });
+}
+
+function buildUp(t = 0, dur = 3) {
+  for (let i = 0; i < 8; i++) {
+    const tt = t + i * (dur / 8);
+    note(220 + i * 40, 'sawtooth', .15, .04 + i * .006, tt, .01, .08);
+    if (i % 2 === 0) bass(55 + i * 5, .3, .08 + i * .01, tt);
+  }
+}
+
+// ══════════════════════════════════════════════
+// CANVAS: STARS + FX
+// ══════════════════════════════════════════════
+const csS = document.getElementById('cvStars');
+const ctS = csS.getContext('2d');
+const csF = document.getElementById('cvFx');
+const ctF = csF.getContext('2d');
+
+function resizeCanvases() {
+  [csS, csF].forEach(c => { c.width = window.innerWidth; c.height = window.innerHeight; });
+}
+resizeCanvases();
+window.addEventListener('resize', resizeCanvases);
+
+// Stars
+const STARS = Array.from({length: 300}, () => ({
+  x: Math.random(), y: Math.random(),
+  r: Math.random() * 1.4,
+  a: Math.random(),
+  speed: .0002 + Math.random() * .0003
+}));
+
+let starAlpha = 0;
+let particles = [];
+let lensFlares = [];
+
+function spawnBurst(n = 60, cx, cy) {
+  const cols = ['#58a6ff','#3fb950','#f0883e','#bc8cff','#ffffff'];
+  for (let i = 0; i < n; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 3 + Math.random() * 8;
+    particles.push({
+      x: cx || csS.width / 2, y: cy || csS.height / 2,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 2,
+      col: cols[Math.floor(Math.random() * cols.length)],
+      r: 2 + Math.random() * 4, life: 1, decay: .01 + Math.random() * .015
+    });
+  }
+}
+
+function spawnFlare(x, y) {
+  lensFlares.push({ x, y, life: 1, r: 0, maxR: Math.min(csS.width, csS.height) * .6 });
+}
+
+function drawFrame() {
+  const W = csS.width, H = csS.height;
+
+  // Stars
+  ctS.clearRect(0, 0, W, H);
+  STARS.forEach(s => {
+    s.a += s.speed;
+    const flicker = .4 + .6 * Math.abs(Math.sin(s.a * 3));
+    ctS.beginPath();
+    ctS.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+    ctS.fillStyle = `rgba(255,255,255,${starAlpha * flicker})`;
+    ctS.fill();
+  });
+
+  // FX layer
+  ctF.clearRect(0, 0, W, H);
+
+  // Particles
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => {
+    ctF.beginPath();
+    ctF.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+    ctF.fillStyle = p.col;
+    ctF.globalAlpha = p.life;
+    ctF.fill();
+    ctF.globalAlpha = 1;
+    p.x += p.vx; p.y += p.vy; p.vy += .18; p.life -= p.decay;
+  });
+
+  // Lens flares
+  lensFlares = lensFlares.filter(f => f.life > 0);
+  lensFlares.forEach(f => {
+    const g = ctF.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+    g.addColorStop(0, `rgba(255,255,255,${f.life * .9})`);
+    g.addColorStop(.3, `rgba(88,166,255,${f.life * .4})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctF.fillStyle = g;
+    ctF.beginPath(); ctF.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctF.fill();
+    f.r = Math.min(f.r + f.maxR * .12, f.maxR);
+    f.life -= .05;
+  });
+
+  requestAnimationFrame(drawFrame);
+}
+drawFrame();
+
+// ══════════════════════════════════════════════
+// DOM ATOMS
+// ══════════════════════════════════════════════
+const layer = document.getElementById('txtLayer');
+let activeAtoms = [];
+
+function clearAtoms(immediate = false) {
+  activeAtoms.forEach(a => {
+    if (immediate) { a.remove(); }
+    else { a.style.transition = 'opacity .3s ease'; a.style.opacity = '0'; setTimeout(() => a.remove(), 400); }
+  });
+  activeAtoms = [];
+}
+
+function makeAtom(html, cls, extraStyle = '') {
+  const el = document.createElement('div');
+  el.className = 'atom ' + cls;
+  el.innerHTML = html;
+  if (extraStyle) el.style.cssText += extraStyle;
+  layer.appendChild(el);
+  activeAtoms.push(el);
+  return el;
+}
+
+function showAtom(el, delay = 0, transIn = 'opacity .5s ease, transform .5s ease') {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      el.style.transition = transIn;
+      el.style.opacity = '1';
+      el.style.transform = 'translate(-50%, -50%)';
+      setTimeout(resolve, 500);
+    }, delay);
+  });
+}
+
+function hideAtom(el, delay = 0) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      el.style.transition = 'opacity .4s ease';
+      el.style.opacity = '0';
+      setTimeout(resolve, 400);
+    }, delay);
+  });
+}
+
+// ══════════════════════════════════════════════
+// EFFECTS
+// ══════════════════════════════════════════════
+function flashWhite(intensity = .9, dur = 80) {
+  const f = document.getElementById('flash');
+  f.style.opacity = intensity;
+  setTimeout(() => { f.style.transition = `opacity ${dur * 3}ms ease`; f.style.opacity = '0'; }, dur);
+}
+
+function setTint(id, on) {
+  document.getElementById(id).style.opacity = on ? '1' : '0';
+}
+
+function setLetterbox(on) {
+  document.getElementById('lbTop').classList.toggle('active', on);
+  document.getElementById('lbBot').classList.toggle('active', on);
+}
+
+// ══════════════════════════════════════════════
+// PROGRESS
+// ══════════════════════════════════════════════
+const TOTAL_DURATION = 52000; // ms
+let progTimer = null;
+function startProgress() {
+  const fill = document.getElementById('pfill');
+  fill.style.transition = 'none'; fill.style.width = '0%';
+  requestAnimationFrame(() => {
+    fill.style.transition = `width ${TOTAL_DURATION}ms linear`;
+    fill.style.width = '100%';
+  });
+}
+
+// ══════════════════════════════════════════════
+// TIMELINE
+// ══════════════════════════════════════════════
+let timeouts = [];
+function at(ms, fn) { timeouts.push(setTimeout(fn, ms)); }
+function clearAll() { timeouts.forEach(clearTimeout); timeouts = []; }
+
+async function startTrailer() {
+  if (AC.state === 'suspended') await AC.resume();
+  clearAll();
+  clearAtoms(true);
+  setLetterbox(false);
+  setTint('tintBlue', false); setTint('tintGreen', false); setTint('tintRed', false);
+  starAlpha = 0; particles = []; lensFlares = [];
+  document.getElementById('replayBtn').classList.remove('show');
+  document.getElementById('pfill').style.transition='none';
+  document.getElementById('pfill').style.width='0%';
+
+  startProgress();
+
+  // ── T=0: Complete black, slow drone ──
+  at(0, () => {
+    ambientDrone(0, 6);
+  });
+
+  // ── T=800: First hook line ──
+  at(800, () => {
+    starAlpha = 0;
+    const el = makeAtom(
+      '<div class="hook-line">Das Internet hat ein Geheimnis.</div>',
+      '', 'top:48%; transform:translate(-50%,-50%); opacity:0;'
+    );
+    showAtom(el, 0, 'opacity 1.2s ease');
+    tick();
+  });
+
+  // ── T=3200: Fade hook ──
+  at(3200, () => {
+    clearAtoms();
+    starAlpha = .15;
+  });
+
+  // ── T=4000: STAT 1 — 96% ──
+  at(4000, () => {
+    impact();
+    flashWhite(.7, 60);
+    spawnFlare(csS.width * .5, csS.height * .5);
+    const el = makeAtom(
+      '<div class="stat-number">96<span style="font-size:.4em;color:rgba(255,255,255,.6)">%</span></div><div class="stat-unit">aller Server weltweit</div>',
+      '', 'opacity:0; transform:translate(-50%,-50%) scale(1.3);'
+    );
+    showAtom(el, 0, 'opacity .25s ease, transform .25s ease');
+    setTint('tintBlue', true);
+  });
+
+  // ── T=5600: STAT 1 out ──
+  at(5600, () => {
+    clearAtoms();
+    setTint('tintBlue', false);
+    impact();
+    flashWhite(.5, 50);
+  });
+
+  // ── T=5900: STAT 2 — 3.3 Mrd ──
+  at(5900, () => {
+    const el = makeAtom(
+      '<div class="stat-number" style="font-size:clamp(70px,16vw,200px)">3,3 Mrd</div><div class="stat-unit">Android-Nutzer · Linux-Kern</div>',
+      '', 'opacity:0; transform:translate(-50%,-50%) scale(1.2);'
+    );
+    showAtom(el, 0, 'opacity .2s ease, transform .2s ease');
+    setTint('tintGreen', true);
+    impact();
+  });
+
+  at(7100, () => { clearAtoms(); setTint('tintGreen', false); flashWhite(.5, 50); impact(); });
+
+  // ── T=7400: STAT 3 — 500 Supercomputer ──
+  at(7400, () => {
+    const el = makeAtom(
+      '<div class="stat-number" style="font-size:clamp(60px,14vw,180px)">500</div><div class="stat-unit">der schnellsten Supercomputer · alle</div>',
+      '', 'opacity:0; transform:translate(-50%,-50%) scale(1.2);'
+    );
+    showAtom(el, 0, 'opacity .2s ease, transform .2s ease');
+    setTint('tintRed', true);
+    impact();
+  });
+
+  at(8700, () => { clearAtoms(); setTint('tintRed', false); flashWhite(.6, 60); impact(); });
+
+  // ── T=9200: SpaceX ──
+  at(9200, () => {
+    const el = makeAtom(
+      '<div class="stat-number" style="font-size:clamp(50px,10vw,130px); background:linear-gradient(135deg,#fff,#58a6ff); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;">SpaceX</div><div class="stat-unit">Falcon 9 · Raumfahrt auf Linux</div>',
+      '', 'opacity:0; transform:translate(-50%,-50%);'
+    );
+    showAtom(el, 0, 'opacity .2s ease');
+    setTint('tintBlue', true);
+    impact();
+    starAlpha = .4;
+    spawnBurst(20, csS.width * .5, csS.height * .3);
+  });
+
+  at(10600, () => { clearAtoms(); setTint('tintBlue', false); starAlpha = .2; });
+
+  // ── T=11500: THE QUESTION — dramatic pause ──
+  at(11500, () => {
+    swell(0, 3.5);
+    setLetterbox(true);
+    const el = makeAtom(
+      '<div class="question">Was haben sie alle<br><span style="color:rgba(255,255,255,.3)">gemeinsam?</span></div>',
+      '', 'opacity:0; transform:translate(-50%,-50%);'
+    );
+    showAtom(el, 0, 'opacity 1.4s ease');
+    starAlpha = .5;
+  });
+
+  at(14500, () => { clearAtoms(); });
+
+  // ── T=15000: BUILD UP + FLASH → THE REVEAL ──
+  at(15000, () => {
+    buildUp(0, 2);
+  });
+
+  at(16500, () => {
+    impact();
+    impact(.05);
+    flashWhite(1.0, 120);
+    spawnFlare(csS.width * .5, csS.height * .45);
+    spawnBurst(100);
+    starAlpha = .8;
+    epicChord(0.1, 5);
+  });
+
+  at(16700, () => {
+    const el = makeAtom(
+      '<div class="mega-title">LINUX</div>',
+      '', 'opacity:0; transform:translate(-50%,-50%) scale(.7);'
+    );
+    showAtom(el, 0, 'opacity .4s ease, transform .6s cubic-bezier(.2,1.4,.4,1)');
+    setTint('tintBlue', true);
+  });
+
+  // ── T=19500: Small tagline under LINUX ──
+  at(19500, () => {
+    const sub = makeAtom(
+      '<div style="font-size:clamp(10px,1.4vw,16px); letter-spacing:8px; color:rgba(255,255,255,.35); text-transform:uppercase; font-family:monospace; top:62%; position:absolute; left:50%; transform:translateX(-50%); opacity:0; transition:opacity 1s .2s ease;">Das Betriebssystem, das die Welt antreibt</div>',
+      '', 'top:0;left:0;width:100%;height:100%;transform:none;'
+    );
+    setTimeout(() => { sub.querySelector('div').style.opacity='1'; }, 200);
+    triumph();
+    spawnBurst(40);
+  });
+
+  // ── T=22000: Clear for montage ──
+  at(22000, () => {
+    clearAtoms();
+    setTint('tintBlue', false);
+    impact();
+    flashWhite(.5, 50);
+  });
+
+  // Montage cuts
+  const cuts = [
+    { t: 22300, label: 'Web-Server', value: '🌐 Internet',   tint: 'tintBlue' },
+    { t: 23500, label: 'Milliarden', value: '📱 Android',    tint: 'tintGreen' },
+    { t: 24700, label: 'Die Cloud',  value: '☁️ AWS · GCP',  tint: 'tintBlue' },
+    { t: 25900, label: 'Raumfahrt',  value: '🚀 SpaceX',     tint: 'tintRed' },
+    { t: 27100, label: 'Dein Zuhause','value': '🏠 Smart Home', tint:'tintGreen' },
+  ];
+  cuts.forEach(c => {
+    at(c.t, () => {
+      clearAtoms(true);
+      impact();
+      flashWhite(.35, 40);
+      setTint('tintBlue', false); setTint('tintGreen', false); setTint('tintRed', false);
+      setTint(c.tint, true);
+      const el = makeAtom(
+        `<div class="cut-label">${c.label}</div><div class="cut-value">${c.value}</div>`,
+        '', 'opacity:0; transform:translate(-50%,-52%);'
+      );
+      showAtom(el, 0, 'opacity .18s ease, transform .18s ease');
+    });
+  });
+
+  // ── T=28300: Long clear ──
+  at(28300, () => {
+    clearAtoms(true);
+    setTint('tintBlue', false); setTint('tintGreen', false); setTint('tintRed', false);
+    flashWhite(.5, 60); impact();
+    starAlpha = .6;
+  });
+
+  // ── T=29500: Personal moment ──
+  at(29500, () => {
+    ambientDrone(0, 5);
+    swell(.5, 4);
+    const el = makeAtom(
+      '<div class="personal">Und du?</div>',
+      '', 'opacity:0; transform:translate(-50%,-50%);'
+    );
+    showAtom(el, 0, 'opacity 1.2s ease');
+  });
+
+  at(31500, () => {
+    clearAtoms();
+    const el = makeAtom(
+      '<div class="personal"><strong>Du kannst es lernen.</strong><br>Heute. Hier. Jetzt.</div>',
+      '', 'opacity:0; transform:translate(-50%,-50%);'
+    );
+    showAtom(el, 0, 'opacity .8s ease');
+    triumph(.2);
+    spawnBurst(30);
+  });
+
+  // ── T=34000: Title card ──
+  at(34000, () => {
+    clearAtoms();
+    epicChord(0, 6);
+    flashWhite(.8, 100);
+    spawnFlare(csS.width * .5, csS.height * .45);
+    spawnBurst(80);
+    starAlpha = 1;
+    setLetterbox(true);
+
+    const el = makeAtom(
+      `<div class="title-series">Linux Grundlagen · Workshop</div>
+       <div class="title-main">Was ist Linux?</div>
+       <div class="title-lesson">Lektion 01 von 12</div>`,
+      '', 'opacity:0; transform:translate(-50%,-50%) scale(.92);'
+    );
+    showAtom(el, 200, 'opacity .6s ease, transform .8s cubic-bezier(.2,1,.4,1)');
+  });
+
+  // ── T=39000: CTA ──
+  at(39000, () => {
+    const cta = makeAtom(
+      `<div style="display:flex;flex-direction:column;align-items:center; transform:translate(-50%,-50%); position:absolute; left:50%; top:68%; opacity:0; transition:opacity .8s ease;">
+        <button class="cta-btn" onclick="window.location.reload()">
+          <span>▶</span> Jetzt starten
+        </button>
+        <div style="margin-top:14px; font-size:11px; letter-spacing:2px; color:rgba(255,255,255,.25); font-family:monospace;">KOSTENLOS · OPEN SOURCE · BROWSER</div>
+      </div>`,
+      '', 'top:0;left:0;width:100%;height:100%;opacity:1;transform:none;'
+    );
+    setTimeout(() => { cta.querySelector('div').style.opacity='1'; }, 100);
+    triumph(.1);
+  });
+
+  // ── T=42000: Show replay ──
+  at(42000, () => {
+    document.getElementById('replayBtn').classList.add('show');
+  });
+}
+
+// Click to skip / start
+document.getElementById('stage').addEventListener('click', () => {
+  if (AC.state === 'suspended') AC.resume();
+});
+
+// Start on first click or auto
+window.addEventListener('click', function init() {
+  window.removeEventListener('click', init);
+  startTrailer();
+}, { once: true });
+
+// Auto start after short delay
+setTimeout(() => {
+  if (AC.state !== 'suspended') return;
+  // still suspended: show click hint
+}, 500);
+
+startTrailer();
+</script>
+</body>
+</html>

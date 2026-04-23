@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linux Lektion 01 — Lehrvideoformat</title>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:     #0d1117;
+  --card:   #161b22;
+  --border: #21262d;
+  --blue:   #58a6ff;
+  --green:  #3fb950;
+  --orange: #f0883e;
+  --purple: #bc8cff;
+  --dim:    #8b949e;
+  --text:   #e6edf3;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Lesson header bar ── */
+.lesson-bar {
+  width: 100%; max-width: 960px;
+  padding: 16px 24px;
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.lesson-badge {
+  background: rgba(63,185,80,.1);
+  border: 1px solid rgba(63,185,80,.25);
+  color: var(--green);
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 20px; font-family: monospace;
+}
+.lesson-title-small { font-size: 14px; font-weight: 600; }
+.lesson-progress-wrap { flex:1; background: var(--border); height: 4px; border-radius: 2px; overflow: hidden; }
+.lesson-progress-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); transition: width .6s ease; }
+.lesson-nav { display: flex; gap: 6px; }
+.nav-btn {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--dim); font-size: 13px;
+  width: 30px; height: 30px; border-radius: 6px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: color .2s, border-color .2s;
+}
+.nav-btn:hover { color: var(--text); border-color: var(--blue); }
+
+/* ── Main content area ── */
+.content-wrap {
+  width: 100%; max-width: 960px;
+  display: flex; flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+
+/* ── Section block ── */
+.section-block {
+  padding: 40px 24px 32px;
+  border-bottom: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .5s ease, transform .5s ease;
+  position: relative;
+}
+.section-block.visible { opacity:1; transform:none; }
+
+/* Section number line */
+.sec-number {
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--dim); font-family: monospace; margin-bottom: 8px;
+}
+
+/* Section title */
+.sec-title {
+  font-size: clamp(22px, 3.5vw, 34px);
+  font-weight: 800; letter-spacing: -1px;
+  margin-bottom: 4px;
+  line-height: 1.1;
+}
+
+/* ── Visual + teacher row ── */
+.visual-row {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 20px;
+  margin: 24px 0 0;
+  align-items: start;
+}
+
+/* ── SVG/visual card ── */
+.visual-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  position: relative;
+}
+
+/* ── Teacher panel (right column) ── */
+.teacher-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Avatar container */
+.avatar-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 1/1;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Speech bubble */
+.speech-bubble {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.6;
+  position: relative;
+}
+.speech-bubble::before {
+  content: '';
+  position: absolute;
+  top: -8px; left: 24px;
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 8px solid var(--border);
+}
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  top: -6px; left: 25px;
+  width: 0; height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 7px solid var(--card);
+}
+.speech-text {
+  min-height: 80px;
+}
+.speech-text .highlight { color: var(--blue); font-weight: 600; }
+.speech-text .highlight-green { color: var(--green); font-weight: 600; }
+
+/* Talking animation dots */
+.talking-indicator {
+  display: flex; gap: 4px; align-items: center; margin-top: 10px;
+}
+.talk-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--blue);
+  animation: talkBounce .6s ease-in-out infinite;
+}
+.talk-dot:nth-child(2) { animation-delay: .1s; background: var(--green); }
+.talk-dot:nth-child(3) { animation-delay: .2s; background: var(--purple); }
+@keyframes talkBounce {
+  0%,100%{ transform:scaleY(1); opacity:.5; }
+  50%{ transform:scaleY(2); opacity:1; }
+}
+
+/* ── Explanation text ── */
+.explanation {
+  font-size: 15px; line-height: 1.75;
+  color: var(--text);
+  margin-top: 20px;
+  max-width: 640px;
+}
+.explanation .kw { color: var(--blue); font-weight: 600; }
+.explanation .kw-green { color: var(--green); font-weight: 600; }
+.explanation .kw-orange { color: var(--orange); font-weight: 600; }
+
+/* Simple text highlight */
+.explanation mark {
+  background: rgba(88,166,255,.15);
+  color: var(--blue);
+  border-radius: 3px;
+  padding: 1px 4px;
+}
+
+/* ── Key concepts cards ── */
+.concepts-row {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px;
+}
+.concept-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  display: flex; align-items: flex-start; gap: 10px;
+  flex: 1; min-width: 180px;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity .4s ease, transform .4s ease;
+}
+.concept-card.show { opacity:1; transform:none; }
+.concept-icon { font-size: 20px; flex-shrink:0; }
+.concept-text {}
+.concept-title { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+.concept-desc  { font-size: 12px; color: var(--dim); line-height: 1.5; }
+
+/* ── Terminal example ── */
+.terminal {
+  background: #010409;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 20px;
+}
+.t-bar {
+  background: var(--card); padding: 8px 14px;
+  display: flex; align-items: center; gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.td { width: 10px; height: 10px; border-radius: 50%; }
+.td-r{background:#ff5f56} .td-y{background:#ffbd2e} .td-g{background:#27c93f}
+.t-title { font-size: 11px; color: var(--dim); font-family: monospace; margin-left: 6px; }
+.t-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.cmd-row { display: flex; align-items: center; gap: 8px; }
+.t-prompt { color: var(--green); font-family: monospace; font-size: 13px; }
+.t-cmd    { color: var(--blue);  font-family: monospace; font-size: 13px; }
+.t-comment{ color: var(--dim);   font-family: monospace; font-size: 12px; margin-left: 8px; }
+.t-out    { font-family: monospace; font-size: 12px; color: var(--dim); padding-left: 22px; }
+.t-out .hl  { color: var(--orange); }
+.t-out .hl2 { color: var(--green); }
+
+/* ── Definition box (neue Wörter einfach erklärt) ── */
+.defs-title {
+  font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--dim); font-family: monospace; margin: 28px 0 12px;
+}
+.def-list { display: flex; flex-direction: column; gap: 8px; }
+.def-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex; gap: 12px; align-items: baseline;
+  opacity: 0; transform: translateX(-8px);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.def-item.show { opacity:1; transform:none; }
+.def-term { font-size: 13px; font-weight: 700; color: var(--blue); min-width: 140px; font-family: monospace; }
+.def-meaning { font-size: 13px; color: var(--dim); line-height: 1.5; }
+.def-meaning strong { color: var(--text); }
+
+/* ── Section complete badge ── */
+.section-done {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(63,185,80,.08);
+  border: 1px solid rgba(63,185,80,.2);
+  color: var(--green); font-size: 11px;
+  font-family: monospace; letter-spacing: 1px;
+  padding: 5px 12px; border-radius: 20px;
+  margin-top: 24px;
+  opacity: 0; transition: opacity .4s ease;
+}
+.section-done.show { opacity:1; }
+
+/* ── Bottom nav ── */
+.bottom-nav {
+  width: 100%; max-width: 960px;
+  padding: 24px;
+  display: flex; align-items: center; gap: 14px;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+}
+.btn-prev {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--dim); font-size: 14px; font-weight: 600;
+  padding: 10px 22px; border-radius: 50px;
+  cursor: pointer; transition: color .2s, border-color .2s;
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none;
+}
+.btn-prev:hover { color: var(--text); border-color: var(--dim); }
+.bn-spacer { flex:1; }
+.btn-next {
+  background: var(--blue); color: #000;
+  font-size: 14px; font-weight: 700;
+  padding: 12px 28px; border-radius: 50px;
+  cursor: pointer; border: none;
+  display: inline-flex; align-items: center; gap: 8px;
+  transition: transform .2s, box-shadow .2s;
+  box-shadow: 0 4px 16px rgba(88,166,255,.3);
+  text-decoration: none;
+}
+.btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(88,166,255,.4); }
+
+/* ── Responsive ── */
+@media(max-width: 680px){
+  .visual-row { grid-template-columns: 1fr; }
+  .teacher-panel { flex-direction: row; }
+  .avatar-wrap { width: 80px; height: 80px; flex-shrink:0; }
+}
+</style>
+</head>
+<body>
+
+<!-- Lesson top bar -->
+<div class="lesson-bar">
+  <span class="lesson-badge">Linux Grundlagen</span>
+  <span class="lesson-title-small">Lektion 01 · Was ist Linux?</span>
+  <div class="lesson-progress-wrap">
+    <div class="lesson-progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div class="lesson-nav">
+    <button class="nav-btn" onclick="scrollSection(-1)">↑</button>
+    <button class="nav-btn" onclick="scrollSection(1)">↓</button>
+  </div>
+</div>
+
+<div class="content-wrap">
+
+  <!-- ══════════════════════════════════
+       ABSCHNITT 1: Was ist ein OS?
+       ══════════════════════════════════ -->
+  <div class="section-block" id="sec1">
+    <div class="sec-number">Abschnitt 01 von 04</div>
+    <h2 class="sec-title">Linux — die Software,<br>die <span style="color:var(--blue)">alles steuert</span></h2>
+
+    <div class="visual-row">
+
+      <!-- Visual: OS Diagram -->
+      <div class="visual-card">
+        <svg viewBox="0 0 560 315" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+          <rect width="560" height="315" fill="#010409"/>
+
+          <!-- Title -->
+          <text x="280" y="32" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace" letter-spacing="2">BETRIEBSSYSTEM = VERBINDUNG</text>
+
+          <!-- Hardware layer -->
+          <rect x="40" y="250" width="480" height="44" rx="8" fill="#161b22" stroke="#21262d" stroke-width="1.5"/>
+          <text x="280" y="277" text-anchor="middle" fill="#8b949e" font-size="13" font-family="monospace">⚙️  HARDWARE  (Prozessor · RAM · Festplatte)</text>
+
+          <!-- OS Layer — center, highlighted -->
+          <rect x="80" y="175" width="400" height="56" rx="10" fill="rgba(88,166,255,.1)" stroke="#58a6ff" stroke-width="1.5"/>
+          <text x="280" y="199" text-anchor="middle" fill="#58a6ff" font-size="15" font-weight="bold" font-family="monospace">🐧  LINUX  (Betriebssystem)</text>
+          <text x="280" y="218" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace">steuert alles · verteilt Ressourcen · verbindet</text>
+
+          <!-- Apps row -->
+          <rect x="40"  y="100" width="100" height="56" rx="8" fill="#161b22" stroke="#21262d" stroke-width="1"/>
+          <text x="90"  y="125" text-anchor="middle" fill="#e6edf3" font-size="18">🌐</text>
+          <text x="90"  y="146" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace">Browser</text>
+
+          <rect x="155" y="100" width="100" height="56" rx="8" fill="#161b22" stroke="#21262d" stroke-width="1"/>
+          <text x="205" y="125" text-anchor="middle" fill="#e6edf3" font-size="18">📁</text>
+          <text x="205" y="146" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace">Dateien</text>
+
+          <rect x="270" y="100" width="100" height="56" rx="8" fill="#161b22" stroke="#21262d" stroke-width="1"/>
+          <text x="320" y="125" text-anchor="middle" fill="#e6edf3" font-size="18">🖥️</text>
+          <text x="320" y="146" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace">Terminal</text>
+
+          <rect x="385" y="100" width="100" height="56" rx="8" fill="#161b22" stroke="#21262d" stroke-width="1"/>
+          <text x="435" y="125" text-anchor="middle" fill="#e6edf3" font-size="18">🎵</text>
+          <text x="435" y="146" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace">Musik</text>
+
+          <!-- Apps label -->
+          <text x="280" y="88" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace" letter-spacing="1">PROGRAMME / APPS</text>
+
+          <!-- Connector arrows -->
+          <line x1="90"  y1="156" x2="150" y2="175" stroke="#21262d" stroke-width="1.5"/>
+          <line x1="205" y1="156" x2="220" y2="175" stroke="#21262d" stroke-width="1.5"/>
+          <line x1="320" y1="156" x2="310" y2="175" stroke="#21262d" stroke-width="1.5"/>
+          <line x1="435" y1="156" x2="410" y2="175" stroke="#21262d" stroke-width="1.5"/>
+
+          <!-- OS to hardware -->
+          <line x1="280" y1="231" x2="280" y2="250" stroke="#58a6ff" stroke-width="2" stroke-dasharray="4,3">
+            <animate attributeName="stroke-opacity" values="0.4;1;0.4" dur="2s" repeatCount="indefinite"/>
+          </line>
+        </svg>
+      </div>
+
+      <!-- Teacher: Avatar A -->
+      <div class="teacher-panel">
+        <div class="avatar-wrap" id="avatar1">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+            <rect width="200" height="200" fill="#010409"/>
+            <!-- Glow behind -->
+            <circle cx="100" cy="85" r="55" fill="rgba(88,166,255,.08)"/>
+            <!-- Body -->
+            <rect x="55" y="130" width="90" height="70" rx="18" fill="#161b22" stroke="#21262d" stroke-width="1.5"/>
+            <!-- Collar -->
+            <path d="M80,130 L100,148 L120,130" fill="#0d1117" stroke="#21262d" stroke-width="1.5"/>
+            <!-- Head -->
+            <circle cx="100" cy="82" r="38" fill="#1c2333" stroke="#30363d" stroke-width="1.5"/>
+            <!-- Hair -->
+            <path d="M65,70 Q68,48 100,46 Q132,48 135,70 Q128,55 100,54 Q72,55 65,70z" fill="#30363d"/>
+            <!-- Eyes -->
+            <circle cx="88" cy="80" r="5" fill="#0d1117"/>
+            <circle cx="112" cy="80" r="5" fill="#0d1117"/>
+            <circle cx="89.5" cy="78.5" r="1.8" fill="#58a6ff"/>
+            <circle cx="113.5" cy="78.5" r="1.8" fill="#58a6ff"/>
+            <!-- Eyebrows -->
+            <path d="M83,72 Q88,69 93,72" stroke="#8b949e" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            <path d="M107,72 Q112,69 117,72" stroke="#8b949e" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            <!-- Mouth talking animation -->
+            <ellipse id="mouth1" cx="100" cy="96" rx="7" ry="4" fill="#0d1117" stroke="#30363d" stroke-width="1">
+              <animate attributeName="ry" values="2;5;2;4;2" dur="0.7s" repeatCount="indefinite"/>
+            </ellipse>
+            <!-- Glasses -->
+            <rect x="82" y="74" width="14" height="11" rx="4" fill="none" stroke="#58a6ff" stroke-width="1.3" opacity=".6"/>
+            <rect x="104" y="74" width="14" height="11" rx="4" fill="none" stroke="#58a6ff" stroke-width="1.3" opacity=".6"/>
+            <line x1="96" y1="79" x2="104" y2="79" stroke="#58a6ff" stroke-width="1" opacity=".4"/>
+            <!-- Name tag -->
+            <rect x="60" y="148" width="80" height="20" rx="4" fill="#0d1117" stroke="#21262d" stroke-width="1"/>
+            <text x="100" y="162" text-anchor="middle" fill="#58a6ff" font-size="9" font-family="monospace">Alex · Technik</text>
+          </svg>
+        </div>
+
+        <div class="speech-bubble">
+          <div class="speech-text" id="speech1">
+            Stell dir vor: Du hast einen Computer.<br>
+            Aber die Hardware allein kann <span class="highlight">gar nichts</span>.<br><br>
+            Ein <span class="highlight">Betriebssystem</span> ist der Übersetzer — zwischen dir und der Maschine.
+          </div>
+          <div class="talking-indicator">
+            <div class="talk-dot"></div>
+            <div class="talk-dot"></div>
+            <div class="talk-dot"></div>
+            <span style="font-size:10px;color:var(--dim);margin-left:4px;font-family:monospace">Alex erklärt</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Text explanation -->
+    <div class="explanation">
+      <p>
+        <span class="kw">Linux</span> ist ein <span class="kw">Betriebssystem</span> — genau wie Windows oder macOS.
+        Ein Betriebssystem ist die wichtigste Software auf deinem Computer.
+        Es sorgt dafür, dass <mark>alles funktioniert</mark>:
+        dass du tippen kannst, dass Programme starten, dass der Bildschirm leuchtet.
+      </p>
+      <p style="margin-top:14px">
+        Linux hat einen riesigen Vorteil: Es ist <span class="kw-green">Open Source</span> —
+        der Bauplan ist für alle sichtbar, kostenlos nutzbar und frei veränderbar.
+        <span class="kw-orange">Jeder</span> darf es benutzen, verändern und weitergeben.
+      </p>
+    </div>
+
+    <!-- Concept cards -->
+    <div class="concepts-row">
+      <div class="concept-card" id="cc1"><div class="concept-icon">🔌</div><div class="concept-text"><div class="concept-title">Hardware</div><div class="concept-desc">Die physischen Teile: Prozessor, RAM, Festplatte, Bildschirm</div></div></div>
+      <div class="concept-card" id="cc2"><div class="concept-icon">🐧</div><div class="concept-text"><div class="concept-title">Linux (OS)</div><div class="concept-desc">Steuert die Hardware und lässt Programme darauf laufen</div></div></div>
+      <div class="concept-card" id="cc3"><div class="concept-icon">📦</div><div class="concept-text"><div class="concept-title">Programme</div><div class="concept-desc">Browser, Terminal, Musik — laufen auf dem Betriebssystem</div></div></div>
+    </div>
+
+    <!-- Definitions -->
+    <div class="defs-title">📖 Neue Begriffe — einfach erklärt</div>
+    <div class="def-list">
+      <div class="def-item" id="d1"><span class="def-term">Betriebssystem</span><span class="def-meaning">Die <strong>Schaltzentrale</strong> deines Computers. Starte deinen PC — das erste, was startet, ist das Betriebssystem. Es macht alles andere möglich.</span></div>
+      <div class="def-item" id="d2"><span class="def-term">Open Source</span><span class="def-meaning">Der <strong>Bauplan ist öffentlich</strong>. Jeder kann den Code lesen, verbessern und kostenlos nutzen — wie ein Rezept, das jeder kennt.</span></div>
+      <div class="def-item" id="d3"><span class="def-term">Linux-Kern</span><span class="def-meaning">Das <strong>Herzstück von Linux</strong>. Er kommuniziert direkt mit der Hardware. Alles andere baut darauf auf.</span></div>
+    </div>
+
+    <div class="section-done" id="done1">✓ Abschnitt verstanden</div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       ABSCHNITT 2: Linux ist überall
+       ══════════════════════════════════ -->
+  <div class="section-block" id="sec2">
+    <div class="sec-number">Abschnitt 02 von 04</div>
+    <h2 class="sec-title">Linux steckt <span style="color:var(--green)">überall</span> drin</h2>
+
+    <div class="visual-row">
+      <!-- Visual: Where Linux runs -->
+      <div class="visual-card">
+        <svg viewBox="0 0 560 315" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+          <rect width="560" height="315" fill="#010409"/>
+          <text x="280" y="30" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace" letter-spacing="2">LINUX LÄUFT AUF ...</text>
+
+          <!-- 6 bubbles -->
+          <!-- Server -->
+          <circle cx="100" cy="100" r="52" fill="rgba(88,166,255,.07)" stroke="#58a6ff" stroke-width="1.5">
+            <animate attributeName="r" values="50;53;50" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <text x="100" y="92" text-anchor="middle" font-size="26">🌐</text>
+          <text x="100" y="114" text-anchor="middle" fill="#58a6ff" font-size="11" font-family="monospace">Server</text>
+          <text x="100" y="130" text-anchor="middle" fill="#8b949e" font-size="10">96% des Internets</text>
+
+          <!-- Android -->
+          <circle cx="270" cy="90" r="52" fill="rgba(63,185,80,.07)" stroke="#3fb950" stroke-width="1.5">
+            <animate attributeName="r" values="50;54;50" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+          <text x="270" y="82" text-anchor="middle" font-size="26">📱</text>
+          <text x="270" y="104" text-anchor="middle" fill="#3fb950" font-size="11" font-family="monospace">Android</text>
+          <text x="270" y="120" text-anchor="middle" fill="#8b949e" font-size="10">3,3 Mrd. Handys</text>
+
+          <!-- SpaceX -->
+          <circle cx="450" cy="100" r="52" fill="rgba(188,140,255,.07)" stroke="#bc8cff" stroke-width="1.5">
+            <animate attributeName="r" values="50;53;50" dur="3.5s" repeatCount="indefinite"/>
+          </circle>
+          <text x="450" y="92" text-anchor="middle" font-size="26">🚀</text>
+          <text x="450" y="114" text-anchor="middle" fill="#bc8cff" font-size="11" font-family="monospace">Raumfahrt</text>
+          <text x="450" y="130" text-anchor="middle" fill="#8b949e" font-size="10">SpaceX · NASA</text>
+
+          <!-- Cloud -->
+          <circle cx="140" cy="230" r="46" fill="rgba(240,136,62,.07)" stroke="#f0883e" stroke-width="1.5">
+            <animate attributeName="r" values="44;47;44" dur="2.8s" repeatCount="indefinite"/>
+          </circle>
+          <text x="140" y="222" text-anchor="middle" font-size="22">☁️</text>
+          <text x="140" y="242" text-anchor="middle" fill="#f0883e" font-size="11" font-family="monospace">Cloud</text>
+          <text x="140" y="258" text-anchor="middle" fill="#8b949e" font-size="10">AWS · Google · Azure</text>
+
+          <!-- Smart Home -->
+          <circle cx="300" cy="240" r="46" fill="rgba(88,166,255,.07)" stroke="#58a6ff" stroke-width="1.5">
+            <animate attributeName="r" values="44;48;44" dur="3.2s" repeatCount="indefinite"/>
+          </circle>
+          <text x="300" y="232" text-anchor="middle" font-size="22">🏠</text>
+          <text x="300" y="252" text-anchor="middle" fill="#58a6ff" font-size="11" font-family="monospace">Smart Home</text>
+          <text x="300" y="268" text-anchor="middle" fill="#8b949e" font-size="10">TV · Auto · Kühlschrank</text>
+
+          <!-- Raspberry Pi -->
+          <circle cx="450" cy="235" r="46" fill="rgba(63,185,80,.07)" stroke="#3fb950" stroke-width="1.5">
+            <animate attributeName="r" values="44;47;44" dur="2.6s" repeatCount="indefinite"/>
+          </circle>
+          <text x="450" y="227" text-anchor="middle" font-size="22">🥧</text>
+          <text x="450" y="247" text-anchor="middle" fill="#3fb950" font-size="11" font-family="monospace">Raspberry Pi</text>
+          <text x="450" y="263" text-anchor="middle" fill="#8b949e" font-size="10">Mini-Computer ~35€</text>
+        </svg>
+      </div>
+
+      <!-- Teacher: Avatar B (different person) -->
+      <div class="teacher-panel">
+        <div class="avatar-wrap">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+            <rect width="200" height="200" fill="#010409"/>
+            <circle cx="100" cy="85" r="55" fill="rgba(63,185,80,.08)"/>
+            <!-- Body -->
+            <rect x="55" y="130" width="90" height="70" rx="18" fill="#161b22" stroke="#21262d" stroke-width="1.5"/>
+            <path d="M80,130 L100,148 L120,130" fill="#0d1117" stroke="#21262d" stroke-width="1.5"/>
+            <!-- Head -->
+            <circle cx="100" cy="82" r="38" fill="#2a1f1f" stroke="#30363d" stroke-width="1.5"/>
+            <!-- Hair - different style -->
+            <path d="M63,75 Q65,48 100,44 Q135,48 137,75 Q130,52 100,52 Q70,52 63,75z" fill="#1a1008"/>
+            <!-- Eyes -->
+            <ellipse cx="88" cy="82" rx="5" ry="5" fill="#1a0e0a"/>
+            <ellipse cx="112" cy="82" rx="5" ry="5" fill="#1a0e0a"/>
+            <circle cx="89" cy="80.5" r="2" fill="#3fb950"/>
+            <circle cx="113" cy="80.5" r="2" fill="#3fb950"/>
+            <!-- Eyebrows -->
+            <path d="M83,73 Q88,70 93,73" stroke="#6e4c2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M107,73 Q112,70 117,73" stroke="#6e4c2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <!-- Mouth talking -->
+            <ellipse id="mouth2" cx="100" cy="96" rx="8" ry="3.5" fill="#1a0e0a" stroke="#30363d" stroke-width="1">
+              <animate attributeName="ry" values="2;6;2;5;2" dur="0.65s" repeatCount="indefinite"/>
+            </ellipse>
+            <!-- Earring -->
+            <circle cx="62" cy="88" r="2.5" fill="#3fb950" opacity=".7"/>
+            <!-- Name tag -->
+            <rect x="60" y="148" width="80" height="20" rx="4" fill="#0d1117" stroke="#21262d" stroke-width="1"/>
+            <text x="100" y="162" text-anchor="middle" fill="#3fb950" font-size="9" font-family="monospace">Mia · Alltagswelt</text>
+          </svg>
+        </div>
+        <div class="speech-bubble">
+          <div class="speech-text">
+            Du denkst, Linux ist nur für Nerds?<br><br>
+            Nein! Dein <span class="highlight-green">Android-Handy</span> läuft auf Linux.
+            Die Server hinter <span class="highlight-green">YouTube, Netflix, Google</span> — alle Linux.
+            Sogar <span class="highlight-green">SpaceX-Raketen</span>!
+          </div>
+          <div class="talking-indicator">
+            <div class="talk-dot" style="background:var(--green)"></div>
+            <div class="talk-dot" style="background:var(--blue)"></div>
+            <div class="talk-dot" style="background:var(--green)"></div>
+            <span style="font-size:10px;color:var(--dim);margin-left:4px;font-family:monospace">Mia erklärt</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="explanation">
+      <p>
+        Linux läuft auf <mark>Milliarden von Geräten</mark> — auch wenn du es nie siehst.
+        Fast alle Webseiten, die du täglich besuchst, laufen auf Linux-Servern.
+        Jedes Android-Handy nutzt Linux als Kern.
+      </p>
+      <p style="margin-top:14px">
+        Das Besondere: <span class="kw-green">Einmal lernen, überall anwenden.</span>
+        Die Befehle, die du in diesem Kurs lernst, funktionieren auf
+        <span class="kw">allen</span> Linux-Systemen weltweit.
+      </p>
+    </div>
+
+    <div class="defs-title">📖 Neue Begriffe — einfach erklärt</div>
+    <div class="def-list">
+      <div class="def-item" id="d4" style="border-left-color:var(--green)"><span class="def-term" style="color:var(--green)">Server</span><span class="def-meaning">Ein Computer, der <strong>rund um die Uhr läuft</strong> und Daten bereitstellt. Wenn du eine Webseite öffnest, schickst du eine Anfrage an einen Server.</span></div>
+      <div class="def-item" id="d5" style="border-left-color:var(--green)"><span class="def-term" style="color:var(--green)">Distribution</span><span class="def-meaning">Eine <strong>Version von Linux</strong> — wie Ubuntu, Debian oder Raspberry Pi OS. Der Kern ist gleich, das Drumherum ist verschieden. Wie verschiedene Automarken mit demselben Motor.</span></div>
+      <div class="def-item" id="d6" style="border-left-color:var(--green)"><span class="def-term" style="color:var(--green)">Raspberry Pi</span><span class="def-meaning">Ein <strong>Mini-Computer für ca. 35€</strong>. Läuft mit Linux. Perfekt zum Lernen und Basteln — kein Risiko für deinen echten Computer.</span></div>
+    </div>
+
+    <div class="section-done" id="done2">✓ Abschnitt verstanden</div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       ABSCHNITT 3: Sofort ausprobieren
+       ══════════════════════════════════ -->
+  <div class="section-block" id="sec3">
+    <div class="sec-number">Abschnitt 03 von 04</div>
+    <h2 class="sec-title">Jetzt sofort <span style="color:var(--orange)">ausprobieren</span></h2>
+
+    <div class="visual-row">
+      <div class="visual-card">
+        <svg viewBox="0 0 560 315" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+          <rect width="560" height="315" fill="#010409"/>
+          <!-- Browser window mockup -->
+          <rect x="30" y="20" width="500" height="275" rx="10" fill="#161b22" stroke="#21262d" stroke-width="1.5"/>
+          <!-- Browser chrome -->
+          <rect x="30" y="20" width="500" height="36" rx="10" fill="#21262d"/>
+          <rect x="30" y="44" width="500" height="12" fill="#21262d"/>
+          <circle cx="52" cy="38" r="5" fill="#ff5f56"/><circle cx="68" cy="38" r="5" fill="#ffbd2e"/><circle cx="84" cy="38" r="5" fill="#27c93f"/>
+          <!-- URL bar -->
+          <rect x="110" y="30" width="320" height="16" rx="8" fill="#0d1117"/>
+          <text x="270" y="42" text-anchor="middle" fill="#3fb950" font-size="10" font-family="monospace">webminal.org</text>
+          <!-- Terminal in browser -->
+          <rect x="46" y="70" width="468" height="210" rx="6" fill="#010409"/>
+          <text x="62" y="96"  fill="#3fb950" font-size="12" font-family="monospace">user@webminal:~$</text>
+          <text x="210" y="96" fill="#58a6ff" font-size="12" font-family="monospace">uname -r</text>
+          <text x="212" y="96" fill="#58a6ff" font-size="12" font-family="monospace">
+            <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/>|</text>
+          <text x="62" y="116" fill="#8b949e" font-size="12" font-family="monospace">5.15.0-91-generic</text>
+          <text x="62" y="146" fill="#3fb950" font-size="12" font-family="monospace">user@webminal:~$</text>
+          <text x="210" y="146" fill="#58a6ff" font-size="12" font-family="monospace">cat /etc/os-release</text>
+          <text x="62" y="166" fill="#8b949e" font-size="12" font-family="monospace">NAME=<tspan fill="#f0883e">"Ubuntu"</tspan>  VERSION=<tspan fill="#f0883e">"22.04 LTS"</tspan></text>
+          <text x="62" y="196" fill="#3fb950" font-size="12" font-family="monospace">user@webminal:~$</text>
+          <text x="210" y="196" fill="#58a6ff" font-size="12" font-family="monospace">ls /</text>
+          <text x="62" y="216" fill="#3fb950" font-size="11" font-family="monospace">bin  boot  dev  etc  home  lib  proc  root  tmp  usr  var</text>
+          <text x="62" y="246" fill="#3fb950" font-size="12" font-family="monospace">user@webminal:~$<animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/><tspan fill="#58a6ff">_</tspan></text>
+          <!-- Badge -->
+          <rect x="390" y="258" width="120" height="18" rx="4" fill="rgba(63,185,80,.15)" stroke="rgba(63,185,80,.3)" stroke-width="1"/>
+          <text x="450" y="271" text-anchor="middle" fill="#3fb950" font-size="10" font-family="monospace">✓ Echtes Linux!</text>
+        </svg>
+      </div>
+
+      <!-- Teacher: Avatar C (third person) -->
+      <div class="teacher-panel">
+        <div class="avatar-wrap">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+            <rect width="200" height="200" fill="#010409"/>
+            <circle cx="100" cy="85" r="55" fill="rgba(240,136,62,.07)"/>
+            <rect x="55" y="130" width="90" height="70" rx="18" fill="#161b22" stroke="#21262d" stroke-width="1.5"/>
+            <path d="M80,130 L100,148 L120,130" fill="#0d1117" stroke="#21262d" stroke-width="1.5"/>
+            <circle cx="100" cy="82" r="38" fill="#1f2830" stroke="#30363d" stroke-width="1.5"/>
+            <!-- Different hair - shorter/curly -->
+            <path d="M64,72 Q63,50 100,46 Q137,50 136,72 Q130,56 100,54 Q70,56 64,72z" fill="#4a3520"/>
+            <path d="M64,72 Q60,65 62,78 Q66,56 80,52" fill="#4a3520"/>
+            <path d="M136,72 Q140,65 138,78 Q134,56 120,52" fill="#4a3520"/>
+            <ellipse cx="88" cy="82" rx="5" ry="5" fill="#0d1117"/>
+            <ellipse cx="112" cy="82" rx="5" ry="5" fill="#0d1117"/>
+            <circle cx="89" cy="80.5" r="2" fill="#f0883e"/>
+            <circle cx="113" cy="80.5" r="2" fill="#f0883e"/>
+            <path d="M83,72 Q88,69 93,72" stroke="#4a3520" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M107,72 Q112,69 117,72" stroke="#4a3520" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <ellipse cx="100" cy="96" rx="8" ry="3.5" fill="#0d1117" stroke="#30363d" stroke-width="1">
+              <animate attributeName="ry" values="2;6;2;5;2" dur="0.75s" repeatCount="indefinite"/>
+            </ellipse>
+            <rect x="60" y="148" width="80" height="20" rx="4" fill="#0d1117" stroke="#21262d" stroke-width="1"/>
+            <text x="100" y="162" text-anchor="middle" fill="#f0883e" font-size="9" font-family="monospace">Sam · Praxis</text>
+          </svg>
+        </div>
+        <div class="speech-bubble">
+          <div class="speech-text">
+            Du brauchst <span style="color:var(--orange);font-weight:600">nichts zu installieren</span>!<br><br>
+            Geh einfach auf <span style="color:var(--orange);font-weight:600">webminal.org</span> — dort läuft ein echtes Linux direkt im Browser.
+            Tippe deinen ersten Befehl!
+          </div>
+          <div class="talking-indicator">
+            <div class="talk-dot" style="background:var(--orange)"></div>
+            <div class="talk-dot" style="background:var(--orange)"></div>
+            <div class="talk-dot" style="background:var(--orange)"></div>
+            <span style="font-size:10px;color:var(--dim);margin-left:4px;font-family:monospace">Sam erklärt</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="explanation">
+      <p>
+        Du musst <mark>gar nichts installieren</mark>, um Linux auszuprobieren!
+        Geh auf <span class="kw-orange">webminal.org</span> — das ist ein echtes Linux-Terminal,
+        das direkt im Browser läuft. Kostenlos, keine Installation, sofort los.
+      </p>
+    </div>
+
+    <!-- Terminal showing commands -->
+    <div class="terminal">
+      <div class="t-bar">
+        <div class="td td-r"></div><div class="td td-y"></div><div class="td td-g"></div>
+        <span class="t-title">Deine ersten 3 Linux-Befehle</span>
+      </div>
+      <div class="t-body">
+        <div>
+          <div class="cmd-row"><span class="t-prompt">$</span><span class="t-cmd"> uname -r</span><span class="t-comment">→ Welche Linux-Version läuft?</span></div>
+          <div class="t-out"><span class="hl">5.15.0-91-generic</span> &nbsp;← das ist deine Linux-Version</div>
+        </div>
+        <div>
+          <div class="cmd-row"><span class="t-prompt">$</span><span class="t-cmd"> cat /etc/os-release</span><span class="t-comment">→ Welche Linux-Variante?</span></div>
+          <div class="t-out">NAME=<span class="hl2">"Ubuntu"</span>  VERSION=<span class="hl">"22.04 LTS"</span></div>
+        </div>
+        <div>
+          <div class="cmd-row"><span class="t-prompt">$</span><span class="t-cmd"> ls /</span><span class="t-comment">→ Was steckt im Wurzel-Ordner?</span></div>
+          <div class="t-out"><span class="hl2">bin  boot  dev  etc  home  lib  proc  root  tmp  usr  var</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="defs-title">📖 Neue Begriffe — einfach erklärt</div>
+    <div class="def-list">
+      <div class="def-item" id="d7" style="border-left-color:var(--orange)"><span class="def-term" style="color:var(--orange)">Terminal</span><span class="def-meaning">Ein Fenster, in dem du <strong>Befehle eintippst</strong>. Kein Klicken, nur Tippen. Sehr mächtig — du kannst damit alles steuern.</span></div>
+      <div class="def-item" id="d8" style="border-left-color:var(--orange)"><span class="def-term" style="color:var(--orange)">Befehl (Command)</span><span class="def-meaning">Ein Wort, das du ins Terminal tippst und mit Enter absendest. Linux führt es aus. Zum Beispiel: <strong>ls</strong> zeigt Dateien an.</span></div>
+      <div class="def-item" id="d9" style="border-left-color:var(--orange)"><span class="def-term" style="color:var(--orange)">cat</span><span class="def-meaning">Kurz für <strong>concatenate</strong> (zusammenfügen). Zeigt den Inhalt einer Datei im Terminal an. <strong>cat /etc/os-release</strong> = zeige mir die Systemdatei.</span></div>
+    </div>
+
+    <div class="section-done" id="done3">✓ Abschnitt verstanden</div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       ABSCHNITT 4: Was du gelernt hast
+       ══════════════════════════════════ -->
+  <div class="section-block" id="sec4">
+    <div class="sec-number">Abschnitt 04 von 04 · Zusammenfassung</div>
+    <h2 class="sec-title">Das hast du <span style="color:var(--purple)">gelernt</span></h2>
+
+    <div class="visual-row">
+      <div class="visual-card" style="background: linear-gradient(135deg, rgba(88,166,255,.05) 0%, rgba(63,185,80,.05) 100%)">
+        <svg viewBox="0 0 560 315" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+          <rect width="560" height="315" fill="transparent"/>
+          <text x="280" y="36" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace" letter-spacing="2">LEKTION 01 · ZUSAMMENFASSUNG</text>
+
+          <!-- 4 checkpoints -->
+          <g>
+            <circle cx="52" cy="90" r="18" fill="rgba(63,185,80,.15)" stroke="#3fb950" stroke-width="1.5"/>
+            <text x="52" y="96" text-anchor="middle" fill="#3fb950" font-size="14">✓</text>
+            <text x="82" y="85" fill="#e6edf3" font-size="13" font-weight="bold">Linux ist ein Betriebssystem</text>
+            <text x="82" y="102" fill="#8b949e" font-size="11">wie Windows oder macOS — aber kostenlos &amp; open source</text>
+          </g>
+          <g>
+            <circle cx="52" cy="155" r="18" fill="rgba(63,185,80,.15)" stroke="#3fb950" stroke-width="1.5"/>
+            <text x="52" y="161" text-anchor="middle" fill="#3fb950" font-size="14">✓</text>
+            <text x="82" y="150" fill="#e6edf3" font-size="13" font-weight="bold">Linux läuft überall</text>
+            <text x="82" y="167" fill="#8b949e" font-size="11">Server, Handys, Raketen, Smart-TVs, Raspberry Pi</text>
+          </g>
+          <g>
+            <circle cx="52" cy="220" r="18" fill="rgba(63,185,80,.15)" stroke="#3fb950" stroke-width="1.5"/>
+            <text x="52" y="226" text-anchor="middle" fill="#3fb950" font-size="14">✓</text>
+            <text x="82" y="215" fill="#e6edf3" font-size="13" font-weight="bold">Du kannst es sofort testen</text>
+            <text x="82" y="232" fill="#8b949e" font-size="11">webminal.org — kein Download, direkt im Browser</text>
+          </g>
+          <g>
+            <circle cx="52" cy="283" r="18" fill="rgba(88,166,255,.15)" stroke="#58a6ff" stroke-width="1.5"/>
+            <text x="52" y="289" text-anchor="middle" fill="#58a6ff" font-size="14">→</text>
+            <text x="82" y="278" fill="#e6edf3" font-size="13" font-weight="bold">Nächstes Ziel: das Terminal</text>
+            <text x="82" y="295" fill="#8b949e" font-size="11">Lektion 02: Dein erster echter Befehl</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Avatar D — outro -->
+      <div class="teacher-panel">
+        <div class="avatar-wrap">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+            <rect width="200" height="200" fill="#010409"/>
+            <circle cx="100" cy="85" r="55" fill="rgba(188,140,255,.08)"/>
+            <rect x="55" y="130" width="90" height="70" rx="18" fill="#161b22" stroke="#21262d" stroke-width="1.5"/>
+            <path d="M80,130 L100,148 L120,130" fill="#0d1117" stroke="#21262d" stroke-width="1.5"/>
+            <circle cx="100" cy="82" r="38" fill="#1e1a2a" stroke="#30363d" stroke-width="1.5"/>
+            <path d="M63,68 Q63,44 100,42 Q137,44 137,68 Q130,50 100,50 Q70,50 63,68z" fill="#251d3a"/>
+            <path d="M63,68 Q58,58 62,74" fill="#251d3a"/>
+            <path d="M137,68 Q142,58 138,74" fill="#251d3a"/>
+            <ellipse cx="88" cy="82" rx="5" ry="5" fill="#100d1a"/>
+            <ellipse cx="112" cy="82" rx="5" ry="5" fill="#100d1a"/>
+            <circle cx="89" cy="80.5" r="2" fill="#bc8cff"/>
+            <circle cx="113" cy="80.5" r="2" fill="#bc8cff"/>
+            <path d="M83,72 Q88,69 93,72" stroke="#3d2d5a" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M107,72 Q112,69 117,72" stroke="#3d2d5a" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <!-- Smile instead of talking -->
+            <path d="M90,95 Q100,104 110,95" stroke="#30363d" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <rect x="60" y="148" width="80" height="20" rx="4" fill="#0d1117" stroke="#21262d" stroke-width="1"/>
+            <text x="100" y="162" text-anchor="middle" fill="#bc8cff" font-size="9" font-family="monospace">Lin · Zusammenfassung</text>
+          </svg>
+        </div>
+        <div class="speech-bubble">
+          <div class="speech-text">
+            Super gemacht! 🎉<br><br>
+            Du weißt jetzt was Linux ist, wo es läuft und wie du es sofort ausprobieren kannst.<br><br>
+            <span style="color:var(--purple);font-weight:600">Lektion 02</span> wartet — das Terminal ruft!
+          </div>
+          <div class="talking-indicator" style="opacity:.4">
+            <div class="talk-dot" style="background:var(--purple)"></div>
+            <div class="talk-dot" style="background:var(--purple)"></div>
+            <div class="talk-dot" style="background:var(--purple)"></div>
+            <span style="font-size:10px;color:var(--dim);margin-left:4px;font-family:monospace">Lin fasst zusammen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-done show" id="done4" style="margin-top:24px; border-color:rgba(188,140,255,.2); color:var(--purple)">✓ Lektion 01 abgeschlossen!</div>
+  </div>
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav">
+    <a href="../04-homepage-concept/index.html" class="btn-prev">← Zurück</a>
+    <div class="bn-spacer"></div>
+    <a href="#" class="btn-next">Lektion 02: Terminal →</a>
+  </div>
+
+</div><!-- /content-wrap -->
+
+<script>
+// ── Scroll reveal ──────────────────────────────
+const sections = document.querySelectorAll('.section-block');
+const secObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const sec = e.target;
+    sec.classList.add('visible');
+
+    // Concept cards
+    sec.querySelectorAll('.concept-card').forEach((c, i) =>
+      setTimeout(() => c.classList.add('show'), 400 + i * 160)
+    );
+    // Definitions
+    sec.querySelectorAll('.def-item').forEach((d, i) =>
+      setTimeout(() => d.classList.add('show'), 600 + i * 180)
+    );
+    // Done badge
+    const done = sec.querySelector('.section-done');
+    if (done) setTimeout(() => done.classList.add('show'), 1200);
+
+    secObserver.unobserve(sec);
+  });
+}, { threshold: .08 });
+sections.forEach(s => secObserver.observe(s));
+
+// ── Progress bar ───────────────────────────────
+const fill = document.getElementById('progressFill');
+function updateProgress() {
+  const scrolled = window.scrollY;
+  const total = document.body.scrollHeight - window.innerHeight;
+  fill.style.width = Math.min(100, (scrolled / total) * 100) + '%';
+}
+window.addEventListener('scroll', updateProgress);
+
+// ── Section nav ────────────────────────────────
+const secEls = Array.from(document.querySelectorAll('.section-block'));
+function scrollSection(dir) {
+  const current = secEls.findIndex(s => {
+    const r = s.getBoundingClientRect();
+    return r.top >= -50 && r.top < window.innerHeight * .5;
+  });
+  const target = secEls[Math.max(0, Math.min(secEls.length - 1, current + dir))];
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>

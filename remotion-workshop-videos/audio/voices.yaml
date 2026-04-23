@@ -1,0 +1,16 @@
+# Voice mapping for Linux Grundlagen video
+# Each section has its own avatar/voice character
+#
+# Available German Neural voices (Edge TTS):
+#   de-DE-KillianNeural      - männlich, sachlich (Alex - Technik)
+#   de-DE-ConradNeural       - männlich, energisch (Sam - Praxis)
+#   de-DE-AmalaNeural        - weiblich, freundlich (Mia - Alltag)
+#   de-DE-SeraphinaNeural    - weiblich, klar (Lin - Zusammenfassung)
+#   de-DE-KatjaNeural        - weiblich, ruhig (Narrator)
+
+default: de-DE-AmalaNeural
+narrator: de-DE-KatjaNeural
+alex: de-DE-KillianNeural
+mia: de-DE-AmalaNeural
+sam: de-DE-ConradNeural
+lin: de-DE-SeraphinaNeural

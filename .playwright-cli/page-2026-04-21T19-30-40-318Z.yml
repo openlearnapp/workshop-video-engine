@@ -1,0 +1,212 @@
+- generic [active] [ref=e1]:
+  - navigation [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]: 🎓
+      - text: OpenLearn
+    - generic [ref=e5]: Video · Experiments
+  - generic [ref=e11]:
+    - generic [ref=e12]: Lernvideos · Cinematic Experience
+    - heading "Lerne wie im Kino." [level=1] [ref=e14]:
+      - text: Lerne wie
+      - text: im Kino.
+    - paragraph [ref=e15]: Jede Lektion ist ein Erlebnis — mit Spannung, Sound und Momenten, die du nicht vergisst.
+    - generic [ref=e16]:
+      - link "▶ Trailer starten" [ref=e17] [cursor=pointer]:
+        - /url: 03-linux-trailer/index.html
+      - link "Alle Lektionen →" [ref=e18] [cursor=pointer]:
+        - /url: "#workshops"
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - generic [ref=e21]: "12"
+        - generic [ref=e22]: Lektionen
+      - generic [ref=e23]:
+        - generic [ref=e24]: "3"
+        - generic [ref=e25]: Experimente
+      - generic [ref=e26]:
+        - generic [ref=e27]: "4"
+        - generic [ref=e28]: Sprachen
+  - generic [ref=e29]:
+    - generic [ref=e30]:
+      - generic [ref=e31]: Featured
+      - heading "Empfohlen für heute" [level=2] [ref=e32]
+    - link "▶" [ref=e33] [cursor=pointer]:
+      - /url: 03-linux-trailer/index.html
+      - generic [ref=e37]: ▶
+    - generic [ref=e38]:
+      - link "🎬 Cinematic Trailer Was ist Linux? Von 96% aller Server bis zur Raumfahrt — entdecke das Betriebssystem, das die Welt antreibt. Ein 42-Sekunden-Trailer, der begeistert. Linux Grundlagen Lektion 01 ~42 Sek." [ref=e39] [cursor=pointer]:
+        - /url: 03-linux-trailer/index.html
+        - generic [ref=e40]:
+          - generic [ref=e41]: 🎬
+          - text: Cinematic Trailer
+        - generic [ref=e42]:
+          - text: Was ist
+          - text: Linux?
+        - generic [ref=e43]: Von 96% aller Server bis zur Raumfahrt — entdecke das Betriebssystem, das die Welt antreibt. Ein 42-Sekunden-Trailer, der begeistert.
+        - generic [ref=e44]:
+          - generic [ref=e45]: Linux Grundlagen
+          - generic [ref=e47]: Lektion 01
+          - generic [ref=e49]: ~42 Sek.
+      - link "▶ Jetzt ansehen" [ref=e51] [cursor=pointer]:
+        - /url: 03-linux-trailer/index.html
+  - generic [ref=e52]:
+    - generic [ref=e53]:
+      - generic [ref=e54]: Experimente
+      - heading "Alle Versionen" [level=2] [ref=e55]
+    - generic [ref=e56]:
+      - link "📋 Klassisch 6 Szenen, Auto-Play, Progress-Bar. Sauber, klar, strukturiert. → Öffnen" [ref=e57] [cursor=pointer]:
+        - /url: 01-linux-was-ist-linux/index.html
+        - generic [ref=e58]: 📋
+        - generic [ref=e59]:
+          - generic [ref=e60]: Klassisch
+          - generic [ref=e61]: 6 Szenen, Auto-Play, Progress-Bar. Sauber, klar, strukturiert.
+        - generic [ref=e62]: → Öffnen
+      - link "✨ Cinematic Sounds, Partikel, kinetische Typo. Klick = nächste Szene. → Öffnen" [ref=e63] [cursor=pointer]:
+        - /url: 02-linux-cinematic/index.html
+        - generic [ref=e64]: ✨
+        - generic [ref=e65]:
+          - generic [ref=e66]: Cinematic
+          - generic [ref=e67]: Sounds, Partikel, kinetische Typo. Klick = nächste Szene.
+        - generic [ref=e68]: → Öffnen
+      - link "🎬 Kino-Trailer ★ Bass-Drops, Lichtexplosionen, Letterbox. Automatisch wie ein Film. → Öffnen" [ref=e69] [cursor=pointer]:
+        - /url: 03-linux-trailer/index.html
+        - generic [ref=e70]: 🎬
+        - generic [ref=e71]:
+          - generic [ref=e72]: Kino-Trailer ★
+          - generic [ref=e73]: Bass-Drops, Lichtexplosionen, Letterbox. Automatisch wie ein Film.
+        - generic [ref=e74]: → Öffnen
+  - generic [ref=e76]:
+    - generic [ref=e77]:
+      - generic [ref=e78]: Linux Grundlagen
+      - heading "12 Lektionen · Deine Reise" [level=2] [ref=e79]
+    - generic [ref=e80]:
+      - link "▶ 01 TRAILER Was ist Linux? Das OS, das überall steckt — Server, Handys, Raketen. Dein Einstieg. 🎬 42 Sek. Verfügbar" [ref=e81] [cursor=pointer]:
+        - /url: 03-linux-trailer/index.html
+        - generic [ref=e82]:
+          - generic [ref=e85]: ▶
+          - generic [ref=e86]: "01"
+          - generic [ref=e87]: TRAILER
+        - generic [ref=e88]:
+          - generic [ref=e89]: Was ist Linux?
+          - generic [ref=e90]: Das OS, das überall steckt — Server, Handys, Raketen. Dein Einstieg.
+          - generic [ref=e91]:
+            - generic [ref=e92]: 🎬 42 Sek.
+            - generic [ref=e93]: Verfügbar
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: "Terminal: Erste Schritte"
+          - generic: Dein erstes Kommando — warum Tippen mächtiger ist als Klicken.
+          - generic:
+            - generic: "02"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Dateien & Ordner
+          - generic: ls, cd, mkdir — der Dateisystem-Baum erklärt.
+          - generic:
+            - generic: "03"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Dateiinhalt lesen
+          - generic: cat, less, grep — Daten aus Dateien holen.
+          - generic:
+            - generic: "04"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Berechtigungen
+          - generic: chmod, chown — wer darf was lesen und ändern?
+          - generic:
+            - generic: "05"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Prozesse
+          - generic: ps, kill, top — was läuft gerade auf deinem System?
+          - generic:
+            - generic: "06"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Paketverwaltung
+          - generic: apt install — Software installieren in Sekunden.
+          - generic:
+            - generic: "07"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Netzwerk
+          - generic: ping, curl, ssh — mit anderen Computern sprechen.
+          - generic:
+            - generic: "08"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Shell Scripting
+          - generic: Dein erstes Skript — automatisieren statt tippen.
+          - generic:
+            - generic: "09"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Vim Texteditor
+          - generic: Der Editor, den jeder kennt — und kaum jemand verlässt.
+          - generic:
+            - generic: "10"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Systeminfo
+          - generic: df, free, uname — was steckt in deinem Computer?
+          - generic:
+            - generic: "11"
+            - generic: Bald
+      - generic:
+        - generic:
+          - generic: 🔒
+        - generic:
+          - generic: Linux Workflow
+          - generic: Alles zusammen — dein erster echter Linux-Tag.
+          - generic:
+            - generic: "12"
+            - generic: Bald
+  - generic [ref=e95]:
+    - generic [ref=e96]:
+      - generic [ref=e97]: Konzept
+      - heading "Wie es funktioniert" [level=2] [ref=e98]
+    - generic [ref=e99]:
+      - generic [ref=e100]:
+        - generic [ref=e101]: "01"
+        - generic [ref=e102]: Trailer erleben
+        - generic [ref=e103]: Jede Lektion beginnt mit einem 30–60s Kino-Trailer. Bass, Licht, Spannung — du willst sofort mehr wissen.
+      - generic [ref=e104]:
+        - generic [ref=e105]: "02"
+        - generic [ref=e106]: Tief eintauchen
+        - generic [ref=e107]: Nach dem Trailer kommt die interaktive Lektion mit Animationen, Terminal-Simulationen und echten Befehlen.
+      - generic [ref=e108]:
+        - generic [ref=e109]: "03"
+        - generic [ref=e110]: Nächste entdecken
+        - generic [ref=e111]: "Am Ende jedes Trailers: ein Cliffhanger. Die nächste Lektion wartet — und du willst sie sehen."
+  - contentinfo [ref=e113]:
+    - generic [ref=e114]: 🎓 OpenLearn · Video Experiments
+    - generic [ref=e115]: open-learn.app

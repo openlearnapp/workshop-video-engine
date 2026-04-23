@@ -1,0 +1,250 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]: Linux Grundlagen
+    - generic [ref=e4]: Lektion 01 · Was ist Linux?
+    - generic [ref=e6]:
+      - button "↑" [ref=e7] [cursor=pointer]
+      - button "↓" [ref=e8] [cursor=pointer]
+  - generic [ref=e9]:
+    - generic [ref=e10]:
+      - generic [ref=e11]: Abschnitt 01 von 04
+      - heading "Linux — die Software, die alles steuert" [level=2] [ref=e12]:
+        - text: Linux — die Software,
+        - text: die alles steuert
+      - generic [ref=e13]:
+        - img [ref=e15]:
+          - generic [ref=e17]: BETRIEBSSYSTEM = VERBINDUNG
+          - generic [ref=e19]: ⚙️ HARDWARE (Prozessor · RAM · Festplatte)
+          - generic [ref=e21]: 🐧 LINUX (Betriebssystem)
+          - generic [ref=e22]: steuert alles · verteilt Ressourcen · verbindet
+          - generic [ref=e24]: 🌐
+          - generic [ref=e25]: Browser
+          - generic [ref=e27]: 📁
+          - generic [ref=e28]: Dateien
+          - generic [ref=e30]: 🖥️
+          - generic [ref=e31]: Terminal
+          - generic [ref=e33]: 🎵
+          - generic [ref=e34]: Musik
+          - generic [ref=e35]: PROGRAMME / APPS
+        - generic [ref=e40]:
+          - img [ref=e42]:
+            - generic [ref=e59]: Alex · Technik
+          - generic [ref=e60]:
+            - generic [ref=e61]:
+              - text: "Stell dir vor: Du hast einen Computer."
+              - text: Aber die Hardware allein kann gar nichts.
+              - text: Ein Betriebssystem ist der Übersetzer — zwischen dir und der Maschine.
+            - generic [ref=e66]: Alex erklärt
+      - generic [ref=e67]:
+        - paragraph [ref=e68]:
+          - text: Linux ist ein Betriebssystem — genau wie Windows oder macOS. Ein Betriebssystem ist die wichtigste Software auf deinem Computer. Es sorgt dafür, dass
+          - mark [ref=e69]: alles funktioniert
+          - text: ": dass du tippen kannst, dass Programme starten, dass der Bildschirm leuchtet."
+        - paragraph [ref=e70]: "Linux hat einen riesigen Vorteil: Es ist Open Source — der Bauplan ist für alle sichtbar, kostenlos nutzbar und frei veränderbar. Jeder darf es benutzen, verändern und weitergeben."
+      - generic [ref=e71]:
+        - generic [ref=e72]:
+          - generic [ref=e73]: 🔌
+          - generic [ref=e74]:
+            - generic [ref=e75]: Hardware
+            - generic [ref=e76]: "Die physischen Teile: Prozessor, RAM, Festplatte, Bildschirm"
+        - generic [ref=e77]:
+          - generic [ref=e78]: 🐧
+          - generic [ref=e79]:
+            - generic [ref=e80]: Linux (OS)
+            - generic [ref=e81]: Steuert die Hardware und lässt Programme darauf laufen
+        - generic [ref=e82]:
+          - generic [ref=e83]: 📦
+          - generic [ref=e84]:
+            - generic [ref=e85]: Programme
+            - generic [ref=e86]: Browser, Terminal, Musik — laufen auf dem Betriebssystem
+      - generic [ref=e87]: 📖 Neue Begriffe — einfach erklärt
+      - generic [ref=e88]:
+        - generic [ref=e89]:
+          - generic [ref=e90]: Betriebssystem
+          - generic [ref=e91]:
+            - text: Die
+            - strong [ref=e92]: Schaltzentrale
+            - text: deines Computers. Starte deinen PC — das erste, was startet, ist das Betriebssystem. Es macht alles andere möglich.
+        - generic [ref=e93]:
+          - generic [ref=e94]: Open Source
+          - generic [ref=e95]:
+            - text: Der
+            - strong [ref=e96]: Bauplan ist öffentlich
+            - text: . Jeder kann den Code lesen, verbessern und kostenlos nutzen — wie ein Rezept, das jeder kennt.
+        - generic [ref=e97]:
+          - generic [ref=e98]: Linux-Kern
+          - generic [ref=e99]:
+            - text: Das
+            - strong [ref=e100]: Herzstück von Linux
+            - text: . Er kommuniziert direkt mit der Hardware. Alles andere baut darauf auf.
+      - generic [ref=e101]: ✓ Abschnitt verstanden
+    - generic [ref=e102]:
+      - generic [ref=e103]: Abschnitt 02 von 04
+      - heading "Linux steckt überall drin" [level=2] [ref=e104]
+      - generic [ref=e105]:
+        - img [ref=e107]:
+          - generic [ref=e109]: LINUX LÄUFT AUF ...
+          - generic [ref=e111]: 🌐
+          - generic [ref=e112]: Server
+          - generic [ref=e113]: 96% des Internets
+          - generic [ref=e115]: 📱
+          - generic [ref=e116]: Android
+          - generic [ref=e117]: 3,3 Mrd. Handys
+          - generic [ref=e119]: 🚀
+          - generic [ref=e120]: Raumfahrt
+          - generic [ref=e121]: SpaceX · NASA
+          - generic [ref=e123]: ☁️
+          - generic [ref=e124]: Cloud
+          - generic [ref=e125]: AWS · Google · Azure
+          - generic [ref=e127]: 🏠
+          - generic [ref=e128]: Smart Home
+          - generic [ref=e129]: TV · Auto · Kühlschrank
+          - generic [ref=e131]: 🥧
+          - generic [ref=e132]: Raspberry Pi
+          - generic [ref=e133]: Mini-Computer ~35€
+        - generic [ref=e134]:
+          - img [ref=e136]:
+            - generic [ref=e152]: Mia · Alltagswelt
+          - generic [ref=e153]:
+            - generic [ref=e154]:
+              - text: Du denkst, Linux ist nur für Nerds?
+              - text: Nein! Dein Android-Handy läuft auf Linux. Die Server hinter YouTube, Netflix, Google — alle Linux. Sogar SpaceX-Raketen!
+            - generic [ref=e159]: Mia erklärt
+      - generic [ref=e160]:
+        - paragraph [ref=e161]:
+          - text: Linux läuft auf
+          - mark [ref=e162]: Milliarden von Geräten
+          - text: — auch wenn du es nie siehst. Fast alle Webseiten, die du täglich besuchst, laufen auf Linux-Servern. Jedes Android-Handy nutzt Linux als Kern.
+        - paragraph [ref=e163]: "Das Besondere: Einmal lernen, überall anwenden. Die Befehle, die du in diesem Kurs lernst, funktionieren auf allen Linux-Systemen weltweit."
+      - generic [ref=e164]: 📖 Neue Begriffe — einfach erklärt
+      - generic [ref=e165]:
+        - generic [ref=e166]:
+          - generic [ref=e167]: Server
+          - generic [ref=e168]:
+            - text: Ein Computer, der
+            - strong [ref=e169]: rund um die Uhr läuft
+            - text: und Daten bereitstellt. Wenn du eine Webseite öffnest, schickst du eine Anfrage an einen Server.
+        - generic [ref=e170]:
+          - generic [ref=e171]: Distribution
+          - generic [ref=e172]:
+            - text: Eine
+            - strong [ref=e173]: Version von Linux
+            - text: — wie Ubuntu, Debian oder Raspberry Pi OS. Der Kern ist gleich, das Drumherum ist verschieden. Wie verschiedene Automarken mit demselben Motor.
+        - generic [ref=e174]:
+          - generic [ref=e175]: Raspberry Pi
+          - generic [ref=e176]:
+            - text: Ein
+            - strong [ref=e177]: Mini-Computer für ca. 35€
+            - text: . Läuft mit Linux. Perfekt zum Lernen und Basteln — kein Risiko für deinen echten Computer.
+      - generic [ref=e178]: ✓ Abschnitt verstanden
+    - generic [ref=e179]:
+      - generic [ref=e180]: Abschnitt 03 von 04
+      - heading "Jetzt sofort ausprobieren" [level=2] [ref=e181]
+      - generic [ref=e182]:
+        - img [ref=e184]:
+          - generic [ref=e193]: webminal.org
+          - generic [ref=e195]: user@webminal:~$
+          - generic [ref=e196]: uname -r
+          - generic [ref=e197]: "|"
+          - generic [ref=e198]: 5.15.0-91-generic
+          - generic [ref=e199]: user@webminal:~$
+          - generic [ref=e200]: cat /etc/os-release
+          - generic [ref=e201]: NAME="Ubuntu" VERSION="22.04 LTS"
+          - generic [ref=e202]: user@webminal:~$
+          - generic [ref=e203]: ls /
+          - generic [ref=e204]: bin boot dev etc home lib proc root tmp usr var
+          - generic [ref=e205]: user@webminal:~$_
+          - generic [ref=e207]: ✓ Echtes Linux!
+        - generic [ref=e208]:
+          - img [ref=e210]:
+            - generic [ref=e227]: Sam · Praxis
+          - generic [ref=e228]:
+            - generic [ref=e229]:
+              - text: Du brauchst nichts zu installieren!
+              - text: Geh einfach auf webminal.org — dort läuft ein echtes Linux direkt im Browser. Tippe deinen ersten Befehl!
+            - generic [ref=e234]: Sam erklärt
+      - paragraph [ref=e236]:
+        - text: Du musst
+        - mark [ref=e237]: gar nichts installieren
+        - text: ", um Linux auszuprobieren! Geh auf webminal.org — das ist ein echtes Linux-Terminal, das direkt im Browser läuft. Kostenlos, keine Installation, sofort los."
+      - generic [ref=e238]:
+        - generic [ref=e243]: Deine ersten 3 Linux-Befehle
+        - generic [ref=e244]:
+          - generic [ref=e245]:
+            - generic [ref=e246]:
+              - generic [ref=e247]: $
+              - generic [ref=e248]: uname -r
+              - generic [ref=e249]: → Welche Linux-Version läuft?
+            - generic [ref=e250]: 5.15.0-91-generic ← das ist deine Linux-Version
+          - generic [ref=e251]:
+            - generic [ref=e252]:
+              - generic [ref=e253]: $
+              - generic [ref=e254]: cat /etc/os-release
+              - generic [ref=e255]: → Welche Linux-Variante?
+            - generic [ref=e256]: NAME="Ubuntu" VERSION="22.04 LTS"
+          - generic [ref=e257]:
+            - generic [ref=e258]:
+              - generic [ref=e259]: $
+              - generic [ref=e260]: ls /
+              - generic [ref=e261]: → Was steckt im Wurzel-Ordner?
+            - generic [ref=e262]: bin boot dev etc home lib proc root tmp usr var
+      - generic [ref=e263]: 📖 Neue Begriffe — einfach erklärt
+      - generic [ref=e264]:
+        - generic [ref=e265]:
+          - generic [ref=e266]: Terminal
+          - generic [ref=e267]:
+            - text: Ein Fenster, in dem du
+            - strong [ref=e268]: Befehle eintippst
+            - text: . Kein Klicken, nur Tippen. Sehr mächtig — du kannst damit alles steuern.
+        - generic [ref=e269]:
+          - generic [ref=e270]: Befehl (Command)
+          - generic [ref=e271]:
+            - text: "Ein Wort, das du ins Terminal tippst und mit Enter absendest. Linux führt es aus. Zum Beispiel:"
+            - strong [ref=e272]: ls
+            - text: zeigt Dateien an.
+        - generic [ref=e273]:
+          - generic [ref=e274]: cat
+          - generic [ref=e275]:
+            - text: Kurz für
+            - strong [ref=e276]: concatenate
+            - text: (zusammenfügen). Zeigt den Inhalt einer Datei im Terminal an.
+            - strong [ref=e277]: cat /etc/os-release
+            - text: = zeige mir die Systemdatei.
+      - generic [ref=e278]: ✓ Abschnitt verstanden
+    - generic [ref=e279]:
+      - generic [ref=e280]: Abschnitt 04 von 04 · Zusammenfassung
+      - heading "Das hast du gelernt" [level=2] [ref=e281]
+      - generic [ref=e282]:
+        - img [ref=e284]:
+          - generic [ref=e286]: LEKTION 01 · ZUSAMMENFASSUNG
+          - generic [ref=e287]:
+            - generic [ref=e289]: ✓
+            - generic [ref=e290]: Linux ist ein Betriebssystem
+            - generic [ref=e291]: wie Windows oder macOS — aber kostenlos & open source
+          - generic [ref=e292]:
+            - generic [ref=e294]: ✓
+            - generic [ref=e295]: Linux läuft überall
+            - generic [ref=e296]: Server, Handys, Raketen, Smart-TVs, Raspberry Pi
+          - generic [ref=e297]:
+            - generic [ref=e299]: ✓
+            - generic [ref=e300]: Du kannst es sofort testen
+            - generic [ref=e301]: webminal.org — kein Download, direkt im Browser
+          - generic [ref=e302]:
+            - generic [ref=e304]: →
+            - generic [ref=e305]: "Nächstes Ziel: das Terminal"
+            - generic [ref=e306]: "Lektion 02: Dein erster echter Befehl"
+        - generic [ref=e307]:
+          - img [ref=e309]:
+            - generic [ref=e326]: Lin · Zusammenfassung
+          - generic [ref=e327]:
+            - generic [ref=e328]:
+              - text: Super gemacht! 🎉
+              - text: Du weißt jetzt was Linux ist, wo es läuft und wie du es sofort ausprobieren kannst.
+              - text: Lektion 02 wartet — das Terminal ruft!
+            - generic [ref=e333]: Lin fasst zusammen
+      - generic [ref=e334]: ✓ Lektion 01 abgeschlossen!
+    - generic [ref=e335]:
+      - link "← Zurück" [ref=e336] [cursor=pointer]:
+        - /url: ../04-homepage-concept/index.html
+      - 'link "Lektion 02: Terminal →" [ref=e337] [cursor=pointer]':
+        - /url: "#"
