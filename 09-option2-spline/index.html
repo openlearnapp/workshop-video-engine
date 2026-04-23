@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Option 2 — CSS 3D Glassmorphism (Spline-Stil)</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;}
+
+/* 16:9 stage */
+#stage{
+  width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;
+  margin:auto;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse 120% 80% at 50% 40%,#0a0f2e 0%,#030510 100%);
+  perspective:1200px;
+}
+
+/* Film grain */
+#stage::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:0.35;mix-blend-mode:overlay;}
+
+/* Stars background */
+.star{position:absolute;border-radius:50%;background:#fff;}
+
+/* Option badge */
+#badge{position:absolute;top:2%;left:2%;font-size:0.8vw;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:rgba(150,200,255,0.5);font-family:monospace;z-index:20;}
+
+/* Title */
+#title-area{position:absolute;top:6%;left:50%;transform:translateX(-50%);text-align:center;z-index:10;pointer-events:none;}
+#main-title{font-size:3.2vw;font-weight:900;color:#fff;letter-spacing:0.05em;text-shadow:0 0 60px rgba(100,180,255,0.4);}
+#main-sub{font-size:1vw;color:rgba(255,255,255,0.3);letter-spacing:0.3em;text-transform:uppercase;margin-top:0.5vw;}
+
+/* 3D card arena */
+#arena{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  transform-style:preserve-3d;
+}
+
+/* Glass card */
+.card3d{
+  position:absolute;width:22vw;height:28vw;
+  transform-style:preserve-3d;
+  transition:transform 1.2s cubic-bezier(.4,0,.2,1),opacity 0.8s;
+}
+.card-face{
+  position:absolute;inset:0;
+  backface-visibility:hidden;
+  border-radius:1.5vw;
+  padding:2vw;
+  background:rgba(10,20,50,0.55);
+  border:1px solid rgba(100,180,255,0.15);
+  backdrop-filter:blur(20px);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.05) inset,
+    0 2vw 6vw rgba(0,0,0,0.5),
+    0 0 4vw var(--glow,rgba(100,180,255,0.08));
+}
+.card-back{transform:rotateY(180deg);}
+.card3d.flipped{transform:rotateY(180deg);}
+.card3d.center{transform:scale(1.12) translateZ(2vw);}
+.card3d.left{transform:translateX(-28vw) rotateY(25deg) scale(0.82);}
+.card3d.right{transform:translateX(28vw) rotateY(-25deg) scale(0.82);}
+.card3d.far-left{transform:translateX(-50vw) rotateY(40deg) scale(0.65) translateZ(-4vw);opacity:0.4;}
+.card3d.far-right{transform:translateX(50vw) rotateY(-40deg) scale(0.65) translateZ(-4vw);opacity:0.4;}
+.card3d.hidden{transform:translateZ(-20vw) scale(0.4);opacity:0;}
+
+/* Card content — front */
+.card-icon{font-size:4vw;text-align:center;margin:1vw 0;}
+.card-name{font-size:2vw;font-weight:900;text-align:center;color:#fff;letter-spacing:0.05em;}
+.card-spec{font-size:0.75vw;text-align:center;color:rgba(255,255,255,0.4);letter-spacing:0.15em;text-transform:uppercase;margin:0.3vw 0 1.5vw;}
+.card-visual{
+  width:100%;height:10vw;border-radius:1vw;
+  margin:1vw 0;
+  position:relative;overflow:hidden;
+}
+.card-visual-inner{position:absolute;inset:0;border-radius:1vw;}
+.chip-grid{
+  width:100%;height:100%;
+  background-image:linear-gradient(rgba(100,180,255,0.08) 1px,transparent 1px),linear-gradient(90deg,rgba(100,180,255,0.08) 1px,transparent 1px);
+  background-size:10% 12.5%;
+  animation:gridScroll 4s linear infinite;
+}
+@keyframes gridScroll{to{background-position:10% 12.5%;}}
+.chip-block{position:absolute;border-radius:0.3vw;border:1px solid rgba(255,255,255,0.1);}
+.card-tags{display:flex;gap:0.4vw;flex-wrap:wrap;margin-top:1vw;}
+.tag{font-size:0.65vw;padding:0.2vw 0.6vw;border-radius:20px;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.5);font-weight:600;}
+
+/* Card back */
+.back-title{font-size:1.1vw;font-weight:700;color:#fff;margin-bottom:1vw;}
+.back-line{display:flex;justify-content:space-between;align-items:center;padding:0.5vw 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:0.75vw;}
+.back-key{color:rgba(255,255,255,0.4);}
+.back-val{color:var(--accent,#60a5fa);font-weight:700;font-family:monospace;}
+.back-desc{font-size:0.8vw;color:rgba(200,220,255,0.7);line-height:1.6;margin-top:1vw;}
+
+/* Narrator */
+#narrator{
+  position:absolute;bottom:3%;left:2%;z-index:30;
+  display:flex;align-items:flex-end;gap:1vw;
+}
+.narr-face{width:6vw;height:6vw;border-radius:50%;background:linear-gradient(135deg,#1a2a4a,#0d1830);
+  border:2px solid rgba(100,180,255,0.4);box-shadow:0 0 2vw rgba(100,180,255,0.2);
+  display:flex;align-items:center;justify-content:center;font-size:2.5vw;flex-shrink:0;
+  animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-0.4vw);}}
+.narr-bubble{
+  background:rgba(5,10,30,0.92);border:1px solid rgba(100,180,255,0.2);
+  border-radius:1vw;padding:0.8vw 1.2vw;max-width:24vw;
+  backdrop-filter:blur(12px);
+  font-size:0.9vw;color:rgba(200,220,255,0.85);line-height:1.6;
+}
+.narr-name{font-size:0.6vw;color:rgba(100,180,255,0.6);font-weight:700;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:0.3vw;}
+
+/* Progress */
+#progress{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);display:flex;gap:0.5vw;align-items:center;z-index:20;}
+.pdot{height:0.3vw;border-radius:0.3vw;background:rgba(255,255,255,0.15);transition:width 0.4s,background 0.4s;width:0.3vw;}
+.pdot.act{width:1.5vw;}
+
+/* Bottom subtitle */
+#subtitle{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);text-align:center;
+  font-size:1.1vw;color:rgba(200,220,255,0.65);max-width:70%;line-height:1.6;
+  opacity:0;transition:opacity 0.5s;text-shadow:0 1px 8px rgba(0,0,0,0.8);}
+#subtitle.show{opacity:1;}
+#subtitle strong{color:#fff;}
+
+#back{position:absolute;bottom:2%;right:2%;font-size:0.8vw;color:rgba(255,255,255,0.2);text-decoration:none;z-index:20;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="badge">Option 2 von 5 — CSS 3D Glassmorphism</div>
+
+  <!-- Stars -->
+  <div id="stars"></div>
+
+  <div id="title-area">
+    <div id="main-title">Hardware — Was steckt im Computer?</div>
+    <div id="main-sub">Linux Lektion 1 · Grundlagen</div>
+  </div>
+
+  <div id="arena">
+    <!-- Cards generated by JS -->
+  </div>
+
+  <div id="narrator">
+    <div class="narr-face">🧑‍💻</div>
+    <div class="narr-bubble">
+      <div class="narr-name">Alex — Linux-Experte</div>
+      <div id="narr-text">Jeder Computer besteht aus denselben Grundbauteilen. Klicke auf eine Karte um mehr zu erfahren!</div>
+    </div>
+  </div>
+
+  <div id="progress"></div>
+  <div id="subtitle"></div>
+  <a id="back" href="../index.html">← Übersicht</a>
+</div>
+
+<script>
+// Stars
+const starsEl=document.getElementById('stars');
+for(let i=0;i<120;i++){
+  const s=document.createElement('div');s.className='star';
+  const sz=Math.random()*2+0.5;
+  s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;opacity:${0.1+Math.random()*0.4};`;
+  starsEl.appendChild(s);
+}
+
+const CARDS=[
+  {
+    id:'cpu',name:'CPU',spec:'Central Processing Unit',emoji:'🧠',color:'#60a5fa',glow:'rgba(96,165,250,0.15)',
+    tags:['Intel i9','AMD Ryzen','Apple M'],
+    chipBlocks:[
+      {x:'5%',y:'10%',w:'55%',h:'45%',bg:'rgba(60,120,255,0.15)',label:'Kerne'},
+      {x:'65%',y:'10%',w:'30%',h:'45%',bg:'rgba(255,180,50,0.12)',label:'Cache'},
+      {x:'5%',y:'60%',w:'90%',h:'30%',bg:'rgba(50,200,100,0.1)',label:'IMC'},
+    ],
+    specs:[
+      {k:'Kerne',v:'4–24'},
+      {k:'Takt',v:'bis 5,8 GHz'},
+      {k:'L3-Cache',v:'bis 36 MB'},
+      {k:'Sockel',v:'LGA 1700'},
+    ],
+    desc:'Die <strong>CPU</strong> ist das Gehirn — sie führt alle Programme aus. Linux nutzt die CPU für jeden Befehl den du eingibst.',
+    speech:'Die CPU ist das Gehirn deines Computers. Hier laufen alle Programme — inklusive Linux!',
+  },
+  {
+    id:'ram',name:'RAM',spec:'Random Access Memory · DDR5',emoji:'⚡',color:'#4ade80',glow:'rgba(74,222,128,0.15)',
+    tags:['DDR5','16–64 GB','6400 MT/s'],
+    chipBlocks:[
+      {x:'5%',y:'15%',w:'20%',h:'70%',bg:'rgba(74,222,128,0.15)',label:''},
+      {x:'30%',y:'15%',w:'20%',h:'70%',bg:'rgba(74,222,128,0.12)',label:''},
+      {x:'55%',y:'15%',w:'20%',h:'70%',bg:'rgba(74,222,128,0.1)',label:''},
+      {x:'5%',y:'85%',w:'90%',h:'8%',bg:'rgba(200,160,20,0.4)',label:'Kontakte'},
+    ],
+    specs:[
+      {k:'Kapazität',v:'16–64 GB'},
+      {k:'Typ',v:'DDR5'},
+      {k:'Bandbreite',v:'96 GB/s'},
+      {k:'Latenz',v:'CL32'},
+    ],
+    desc:'Der <strong>RAM</strong> ist der Arbeitsspeicher — er speichert alle Programme die gerade laufen. Linux nutzt ihn als schnellen Zwischenspeicher.',
+    speech:'Der RAM ist wie ein Schreibtisch. Alles was du gerade nutzt liegt darauf. Je größer der Schreibtisch, desto mehr Programme laufen gleichzeitig.',
+  },
+  {
+    id:'gpu',name:'GPU',spec:'NVIDIA RTX 4090 Ada',emoji:'🎮',color:'#a78bfa',glow:'rgba(167,139,250,0.15)',
+    tags:['16.384 Kerne','24 GB VRAM','PCIe 5.0'],
+    chipBlocks:[
+      {x:'5%',y:'8%',w:'55%',h:'55%',bg:'rgba(120,80,220,0.2)',label:'Shader-Kerne'},
+      {x:'65%',y:'8%',w:'30%',h:'55%',bg:'rgba(80,60,180,0.15)',label:'VRAM'},
+      {x:'5%',y:'70%',w:'90%',h:'20%',bg:'rgba(200,160,20,0.15)',label:'PCIe'},
+    ],
+    specs:[
+      {k:'CUDA-Kerne',v:'16.384'},
+      {k:'VRAM',v:'24 GB GDDR6X'},
+      {k:'Bandbreite',v:'1 TB/s'},
+      {k:'TDP',v:'450 Watt'},
+    ],
+    desc:'Die <strong>GPU</strong> verarbeitet Bilder, Videos und KI. Linux unterstützt GPU-Computing über OpenCL und CUDA.',
+    speech:'Die GPU hat tausende kleine Rechenkerne. Ideal für Grafik, Videos und künstliche Intelligenz.',
+  },
+  {
+    id:'ssd',name:'SSD',spec:'Samsung 990 Pro 2TB NVMe',emoji:'💾',color:'#fcd34d',glow:'rgba(252,211,77,0.15)',
+    tags:['NVMe M.2','7450 MB/s','2280'],
+    chipBlocks:[
+      {x:'5%',y:'10%',w:'40%',h:'55%',bg:'rgba(200,150,20,0.15)',label:'NAND A'},
+      {x:'50%',y:'10%',w:'40%',h:'55%',bg:'rgba(200,150,20,0.12)',label:'NAND B'},
+      {x:'20%',y:'72%',w:'60%',h:'20%',bg:'rgba(80,130,200,0.15)',label:'Controller'},
+      {x:'5%',y:'88%',w:'90%',h:'8%',bg:'rgba(200,160,20,0.3)',label:'M.2 Kontakte'},
+    ],
+    specs:[
+      {k:'Kapazität',v:'2 TB'},
+      {k:'Lesen',v:'7.450 MB/s'},
+      {k:'Schreiben',v:'6.900 MB/s'},
+      {k:'Interface',v:'PCIe 4.0 ×4'},
+    ],
+    desc:'Die <strong>SSD</strong> speichert Linux und alle deine Dateien dauerhaft. Sie ist 10× schneller als eine alte Festplatte.',
+    speech:'Die SSD ist das dauerhafte Lager. Linux bootet von der SSD, in nur wenigen Sekunden.',
+  },
+  {
+    id:'linux',name:'Linux',spec:'Das Betriebssystem das alles verbindet',emoji:'🐧',color:'#f97316',glow:'rgba(249,115,22,0.15)',
+    tags:['Kernel','Open Source','Tux'],
+    chipBlocks:[
+      {x:'5%',y:'10%',w:'43%',h:'40%',bg:'rgba(249,115,22,0.15)',label:'CPU-Mgmt'},
+      {x:'53%',y:'10%',w:'42%',h:'40%',bg:'rgba(249,115,22,0.12)',label:'RAM-Mgmt'},
+      {x:'5%',y:'57%',w:'43%',h:'35%',bg:'rgba(249,115,22,0.1)',label:'Storage'},
+      {x:'53%',y:'57%',w:'42%',h:'35%',bg:'rgba(249,115,22,0.08)',label:'Netzwerk'},
+    ],
+    specs:[
+      {k:'Kernel',v:'6.5+'},
+      {k:'Distros',v:'500+'},
+      {k:'Lizenz',v:'GPL-2.0'},
+      {k:'Markt',v:'96% Server'},
+    ],
+    desc:'<strong>Linux</strong> ist das Betriebssystem das alle Hardware-Teile koordiniert. Es spricht mit CPU, RAM, GPU und SSD — und macht aus Teilen ein System.',
+    speech:'Linux koordiniert alle Bauteile. Es ist kostenlos, Open Source, und läuft auf 96% aller Webserver weltweit.',
+  },
+];
+
+// Build cards
+const arena=document.getElementById('arena');
+const cards=[];
+CARDS.forEach((def,i)=>{
+  const card=document.createElement('div');
+  card.className='card3d hidden';
+  card.style.setProperty('--glow',def.glow);
+  // Front face
+  let blocksHtml=def.chipBlocks.map(b=>`<div class="chip-block" style="left:${b.x};top:${b.y};width:${b.w};height:${b.h};background:${b.bg};">${b.label?`<span style="position:absolute;bottom:2px;left:4px;font-size:0.5vw;color:rgba(255,255,255,0.35);">${b.label}</span>`:''}</div>`).join('');
+  let tagsHtml=def.tags.map(t=>`<div class="tag">${t}</div>`).join('');
+  card.innerHTML=`
+    <div class="card-face" style="--accent:${def.color};">
+      <div class="card-icon">${def.emoji}</div>
+      <div class="card-name" style="color:${def.color};">${def.name}</div>
+      <div class="card-spec">${def.spec}</div>
+      <div class="card-visual">
+        <div class="card-visual-inner">
+          <div class="chip-grid"></div>
+          ${blocksHtml}
+        </div>
+      </div>
+      <div class="card-tags">${tagsHtml}</div>
+    </div>
+    <div class="card-face card-back" style="--accent:${def.color};">
+      <div class="back-title" style="color:${def.color};">${def.name} — Details</div>
+      ${def.specs.map(s=>`<div class="back-line"><span class="back-key">${s.k}</span><span class="back-val" style="color:${def.color}">${s.v}</span></div>`).join('')}
+      <div class="back-desc">${def.desc}</div>
+    </div>
+  `;
+  card.addEventListener('click',()=>goToCard(i));
+  arena.appendChild(card);
+  cards.push({el:card,def});
+});
+
+// Progress dots
+const progEl=document.getElementById('progress');
+CARDS.forEach((_,i)=>{
+  const d=document.createElement('div');d.className='pdot';progEl.appendChild(d);
+});
+
+// State
+let current=0;
+function goToCard(idx){
+  current=idx;
+  updateLayout();
+}
+
+function updateLayout(){
+  const n=CARDS.length;
+  cards.forEach(({el},i)=>{
+    const diff=i-current;
+    el.classList.remove('center','left','right','far-left','far-right','hidden','flipped');
+    if(diff===0)el.classList.add('center');
+    else if(diff===-1)el.classList.add('left');
+    else if(diff===1)el.classList.add('right');
+    else if(diff<=-2)el.classList.add('far-left');
+    else if(diff>=2)el.classList.add('far-right');
+  });
+  // Update progress
+  [...progEl.children].forEach((d,i)=>{
+    d.classList.toggle('act',i===current);
+    d.style.background=i===current?CARDS[current].def.color:'rgba(255,255,255,0.15)';
+  });
+  // Subtitle
+  const sub=document.getElementById('subtitle');
+  sub.innerHTML=CARDS[current].def.desc;
+  sub.classList.remove('show');setTimeout(()=>sub.classList.add('show'),100);
+  // Narrator
+  document.getElementById('narr-text').textContent=CARDS[current].def.speech;
+  speak(CARDS[current].def.speech);
+  // Flip center card to back after 2.5s, then front again
+  clearTimeout(flipTimer);
+  flipTimer=setTimeout(()=>{
+    cards[current].el.classList.add('flipped');
+    clearTimeout(unflipTimer);
+    unflipTimer=setTimeout(()=>{
+      cards[current].el.classList.remove('flipped');
+    },3500);
+  },2500);
+}
+
+let flipTimer,unflipTimer;
+
+// Auto-advance
+let autoTimer;
+function startAuto(){
+  clearInterval(autoTimer);
+  autoTimer=setInterval(()=>{
+    current=(current+1)%CARDS.length;
+    updateLayout();
+  },7000);
+}
+
+// Voice
+function speak(text){
+  if(!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='de-DE';u.rate=0.95;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('de'))||speechSynthesis.getVoices()[0];
+  if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+speechSynthesis?.addEventListener('voiceschanged',()=>{});
+
+// Init
+updateLayout();
+startAuto();
+
+// Keyboard nav
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'){current=(current+1)%CARDS.length;updateLayout();startAuto();}
+  if(e.key==='ArrowLeft'){current=(current-1+CARDS.length)%CARDS.length;updateLayout();startAuto();}
+});
+</script>
+</body>
+</html>

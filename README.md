@@ -8,6 +8,8 @@ Ziel: Einen skalierbaren Video-Generator bauen, der aus einer `lektion.yaml` aut
 lektion.yaml  →  Video-Engine  →  MP4 / HTML
 ```
 
+**→ [Landing Page mit allen Experimenten](https://openlearnapp.github.io/video-experiments/)**
+
 ---
 
 ## Entwicklungs-Chronik
@@ -21,14 +23,11 @@ lektion.yaml  →  Video-Engine  →  MP4 / HTML
 | 05 | `05-lesson-teacher/` | HTML/CSS | Avatar + Erklärung | Archiv |
 | 06 | `06-threejs-cinematic-3d/` | Three.js + WebGL | **Durchbruch**: ACES, PBR, Bloom, Spring-Physik | ✅ Referenz |
 | 07 | `07-cpu-real-architecture/` | SVG | CPU-Diagramm — zu flach | Abgebrochen |
-
----
-
-## Wichtige Erkenntnisse (Phase 1)
-
-1. Reine HTML/CSS-Animationen wirken nicht wie Videos — zu statisch
-2. **Experiment 06** war der erste echte Durchbruch — ACES + PBR + Bloom macht 3D filmisch
-3. Flache SVG-Diagramme (07) funktionieren nicht — man braucht echte 3D-Tiefe
+| 08 | `08-option1-threejs-v2/` | Three.js | Canvas-Texturen: Schaltkreise, LGA-Pins, PCB | ✅ Option 1 |
+| 09 | `09-option2-spline/` | CSS 3D | Glassmorphismus-Karten | ✅ Option 2 |
+| 10 | `10-option3-blender/` | CSS/HTML | Studio/Produktfoto-Ästhetik | ✅ Option 3 |
+| 11 | `11-option4-avatar/` | Canvas | Prozeduraler Avatar, HeyGen-Stil | ✅ Option 4 |
+| 12 | `12-option5-gltf/` | Three.js | Prozedurale 3D-Modelle: CPU, RAM, GPU, Board | ✅ Option 5 |
 
 ---
 
