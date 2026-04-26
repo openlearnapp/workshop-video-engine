@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Was ist Linux? – OpenLearn Video Lesson</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #060a0f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #e6edf3;
+  }
+
+  /* ── Player wrapper ── */
+  .player-wrap {
+    width: min(1280px, 100vw);
+    aspect-ratio: 16 / 9;
+    position: relative;
+    background: #0d1117;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 24px 80px rgba(0,0,0,.7);
+  }
+
+  /* ── Scenes ── */
+  .scene {
+    position: absolute;
+    inset: 0;
+    padding: 60px 80px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .6s ease;
+  }
+  .scene.active { opacity: 1; pointer-events: auto; }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 3px;
+    background: #58a6ff;
+    transition: width linear;
+    z-index: 99;
+  }
+
+  /* ── Dots ── */
+  .scene-dots {
+    position: absolute;
+    bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 6px;
+    z-index: 99;
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #30363d;
+    transition: background .3s;
+    cursor: pointer;
+  }
+  .dot.active { background: #58a6ff; }
+
+  /* ── Controls ── */
+  .controls {
+    position: absolute;
+    top: 16px; right: 20px;
+    display: flex; gap: 10px;
+    z-index: 99;
+  }
+  .btn {
+    background: rgba(22,27,34,.8);
+    border: 1px solid #30363d;
+    color: #8b949e;
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    transition: color .2s, border-color .2s;
+  }
+  .btn:hover { color: #e6edf3; border-color: #58a6ff; }
+
+  /* ── Scene counter ── */
+  .scene-counter {
+    position: absolute;
+    top: 20px; left: 24px;
+    font-size: 11px;
+    color: #30363d;
+    letter-spacing: 1.5px;
+    font-family: 'SF Mono', Consolas, monospace;
+    z-index: 99;
+  }
+
+  /* ── macOS window dots ── */
+  .macos-dots {
+    display: flex; gap: 6px;
+    margin-bottom: 16px;
+  }
+  .macos-dots span {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+  }
+  .dot-red   { background: #ff5f56; }
+  .dot-yellow{ background: #ffbd2e; }
+  .dot-green { background: #27c93f; }
+
+  /* ── Typography ── */
+  .scene-tag {
+    font-size: clamp(9px, 1vw, 11px);
+    color: #3fb950;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    font-family: 'SF Mono', Consolas, monospace;
+  }
+  .scene-title {
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    color: #e6edf3;
+  }
+  .scene-title .accent { color: #58a6ff; }
+  .scene-subtitle {
+    font-size: clamp(13px, 1.5vw, 18px);
+    color: #8b949e;
+    margin-top: 14px;
+    max-width: 680px;
+    line-height: 1.6;
+  }
+
+  /* ── Concept cards ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-top: 32px;
+  }
+  .card {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 18px 16px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity .4s ease, transform .4s ease, border-color .3s;
+  }
+  .card:hover { border-color: #58a6ff; }
+  .card.revealed { opacity: 1; transform: none; }
+  .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .card-title { font-size: 13px; font-weight: 600; color: #e6edf3; margin-bottom: 6px; }
+  .card-desc  { font-size: 11px; color: #8b949e; line-height: 1.5; }
+
+  /* ── Terminal block ── */
+  .terminal {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 24px;
+    max-width: 680px;
+  }
+  .terminal-bar {
+    background: #21262d;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .terminal-bar span { width: 10px; height: 10px; border-radius: 50%; }
+  .terminal-bar .t-r { background: #ff5f56; }
+  .terminal-bar .t-y { background: #ffbd2e; }
+  .terminal-bar .t-g { background: #27c93f; }
+  .terminal-bar .t-title {
+    font-size: 11px; color: #8b949e;
+    font-family: 'SF Mono', Consolas, monospace;
+    margin-left: 6px;
+  }
+  .terminal-body { padding: 18px 20px; }
+  .cmd-line { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .prompt { color: #3fb950; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; }
+  .cmd  { color: #58a6ff; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; }
+  .output-line { color: #8b949e; font-family: 'SF Mono', Consolas, monospace; font-size: 12px; margin-bottom: 4px; padding-left: 20px; }
+  .output-line .hl { color: #f0883e; }
+  .cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: #58a6ff;
+    vertical-align: middle;
+    margin-left: 2px;
+  }
+  @keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+  .cursor { animation: blink 1s step-end infinite; }
+
+  /* ── Distro table ── */
+  .distro-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .distro-card {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 16px;
+    opacity: 0;
+    transform: translateX(-16px);
+    transition: opacity .35s ease, transform .35s ease;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .distro-card.revealed { opacity: 1; transform: none; }
+  .distro-logo {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .distro-name  { font-size: 14px; font-weight: 600; color: #e6edf3; }
+  .distro-desc  { font-size: 11px; color: #8b949e; margin-top: 3px; line-height: 1.5; }
+  .distro-badge {
+    display: inline-block;
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-top: 5px;
+    font-family: 'SF Mono', Consolas, monospace;
+    letter-spacing: .5px;
+  }
+
+  /* ── Filesystem tree ── */
+  .fs-tree {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-top: 24px;
+    font-family: 'SF Mono', Consolas, monospace;
+    font-size: 13px;
+    max-width: 580px;
+  }
+  .tree-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .tree-line.revealed { opacity: 1; transform: none; }
+  .tree-indent { color: #30363d; }
+  .tree-dir    { color: #58a6ff; }
+  .tree-note   { color: #6e7681; font-size: 11px; margin-left: 6px; }
+  .tree-home   { color: #3fb950; }
+  .tree-root   { color: #f0883e; font-size: 16px; font-weight: 700; }
+
+  /* ── Outro scene ── */
+  .outro-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #161b22;
+    border: 1px solid #3fb950;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 11px;
+    color: #3fb950;
+    margin-bottom: 24px;
+    font-family: 'SF Mono', Consolas, monospace;
+  }
+  .next-lesson-card {
+    background: linear-gradient(135deg, #161b22 0%, #1c2129 100%);
+    border: 1px solid #30363d;
+    border-left: 3px solid #58a6ff;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-top: 20px;
+    max-width: 520px;
+    cursor: pointer;
+    transition: border-color .3s, transform .2s;
+  }
+  .next-lesson-card:hover { border-color: #58a6ff; transform: translateX(4px); }
+  .next-label { font-size: 10px; color: #8b949e; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; font-family: 'SF Mono', Consolas, monospace; }
+  .next-title { font-size: 18px; font-weight: 600; color: #e6edf3; }
+  .next-desc  { font-size: 12px; color: #8b949e; margin-top: 6px; }
+  .next-arrow { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; color: #58a6ff; font-family: 'SF Mono', Consolas, monospace; }
+
+  /* ── Animated gradient title (scene 1) ── */
+  @keyframes gradientShift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  .gradient-title {
+    background: linear-gradient(90deg, #58a6ff, #3fb950, #f0883e, #bc8cff, #58a6ff);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gradientShift 4s ease infinite;
+  }
+
+  /* ── Keyword highlight ── */
+  .kw { color: #58a6ff; font-weight: 600; }
+  .kw-green { color: #3fb950; font-weight: 600; }
+  .kw-orange { color: #f0883e; font-weight: 600; }
+
+  /* ── Reveal animation helpers ── */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  .fade-up.revealed { opacity: 1; transform: none; }
+
+  /* ── Under-screen controls bar ── */
+  .controls-bar {
+    width: min(1280px, 100vw);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 6px 0;
+    color: #6e7681;
+    font-size: 12px;
+    font-family: 'SF Mono', Consolas, monospace;
+  }
+  .ctrl-btn {
+    background: #161b22;
+    border: 1px solid #21262d;
+    color: #8b949e;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+    transition: color .2s, border-color .2s;
+  }
+  .ctrl-btn:hover { color: #e6edf3; border-color: #58a6ff; }
+  .speed-label { color: #30363d; }
+</style>
+</head>
+<body>
+
+<div class="player-wrap" id="player">
+  <div class="progress-bar" id="progressBar"></div>
+  <div class="scene-counter" id="sceneCounter">01 / 06</div>
+
+  <!-- Controls top right -->
+  <div class="controls">
+    <button class="btn" id="btnPrev" title="Zurück">‹</button>
+    <button class="btn" id="btnPlay" title="Pause">⏸</button>
+    <button class="btn" id="btnNext" title="Weiter">›</button>
+  </div>
+
+  <!-- Scene dots -->
+  <div class="scene-dots" id="sceneDots"></div>
+
+  <!-- ════════════════════════════════════
+       SCENE 1 — Intro / Title
+       ════════════════════════════════════ -->
+  <div class="scene active" id="scene-0">
+    <div class="scene-tag">Linux Grundlagen · Lektion 01</div>
+    <div class="scene-title" style="font-size: clamp(40px,6vw,72px)">
+      Was ist<br>
+      <span class="gradient-title">Linux?</span>
+    </div>
+    <div class="scene-subtitle fade-up" id="s0-sub">
+      Das Betriebssystem, das die Welt antreibt —<br>
+      auf Servern, Smartphones, Smart-TVs und mehr.
+    </div>
+    <div style="margin-top:36px; display:flex; gap:16px; flex-wrap:wrap;">
+      <span class="fade-up" id="s0-tag1" style="transition-delay:.3s; background:#161b22; border:1px solid #21262d; border-radius:20px; padding:5px 12px; font-size:11px; color:#3fb950; font-family:monospace;">✓ Open Source</span>
+      <span class="fade-up" id="s0-tag2" style="transition-delay:.5s; background:#161b22; border:1px solid #21262d; border-radius:20px; padding:5px 12px; font-size:11px; color:#58a6ff; font-family:monospace;">✓ Kostenlos</span>
+      <span class="fade-up" id="s0-tag3" style="transition-delay:.7s; background:#161b22; border:1px solid #21262d; border-radius:20px; padding:5px 12px; font-size:11px; color:#f0883e; font-family:monospace;">✓ Überall einsetzbar</span>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       SCENE 2 — Was ist ein OS
+       ════════════════════════════════════ -->
+  <div class="scene" id="scene-1">
+    <div class="scene-tag">Grundlagen</div>
+    <div class="scene-title" style="font-size: clamp(22px,3vw,38px)">
+      Linux ist ein <span class="accent">Betriebssystem</span>
+    </div>
+    <div class="scene-subtitle" style="margin-top:10px;">
+      Ein <span class="kw">Betriebssystem (OS)</span> ist die wichtigste Software auf deinem Computer.
+    </div>
+
+    <div class="cards-grid" style="margin-top:24px; grid-template-columns: repeat(4,1fr);">
+      <div class="card" id="c1">
+        <div class="card-icon">⌨️</div>
+        <div class="card-title">Eingabe</div>
+        <div class="card-desc">Tastatur, Maus und Touch werden erkannt und verarbeitet</div>
+      </div>
+      <div class="card" id="c2">
+        <div class="card-icon">🖥️</div>
+        <div class="card-title">Anzeige</div>
+        <div class="card-desc">Bilder und Fenster werden auf dem Bildschirm dargestellt</div>
+      </div>
+      <div class="card" id="c3">
+        <div class="card-icon">🚀</div>
+        <div class="card-title">Programme</div>
+        <div class="card-desc">Apps starten, stoppen und verwalten — alles über das OS</div>
+      </div>
+      <div class="card" id="c4">
+        <div class="card-icon">💾</div>
+        <div class="card-title">Speicher</div>
+        <div class="card-desc">Dateien lesen, schreiben und organisieren auf der Festplatte</div>
+      </div>
+    </div>
+
+    <div class="fade-up" id="s1-bottom" style="margin-top:22px; background:#161b22; border:1px solid #21262d; border-radius:8px; padding:12px 16px; display:flex; gap:16px; max-width:680px;">
+      <div style="font-size:12px; color:#8b949e; line-height:1.6;">
+        Windows und macOS sind auch Betriebssysteme.<br>
+        Linux hat einen riesigen Vorteil: Es ist <span class="kw-green">Open Source</span> —
+        der Bauplan ist für alle sichtbar, kostenlos nutzbar und frei veränderbar.
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       SCENE 3 — Linux ist überall
+       ════════════════════════════════════ -->
+  <div class="scene" id="scene-2">
+    <div class="scene-tag">Reichweite</div>
+    <div class="scene-title" style="font-size:clamp(22px,3vw,38px)">
+      Linux steckt <span class="accent">überall</span> — auch ohne dass du's weißt
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:14px; margin-top:28px;">
+      <div class="card" id="r1" style="border-left:3px solid #58a6ff;">
+        <div class="card-icon">🌐</div>
+        <div class="card-title" style="color:#58a6ff">Web-Server</div>
+        <div class="card-desc">Fast alle Webseiten weltweit laufen auf Linux-Servern — rund um die Uhr</div>
+      </div>
+      <div class="card" id="r2" style="border-left:3px solid #3fb950;">
+        <div class="card-icon">📱</div>
+        <div class="card-title" style="color:#3fb950">Android</div>
+        <div class="card-desc">Jedes Android-Handy läuft im Kern auf Linux — Milliarden Geräte</div>
+      </div>
+      <div class="card" id="r3" style="border-left:3px solid #f0883e;">
+        <div class="card-icon">🏠</div>
+        <div class="card-title" style="color:#f0883e">Smart Home</div>
+        <div class="card-desc">Smart-TVs, Waschmaschinen, Router und Autos verwenden Linux</div>
+      </div>
+      <div class="card" id="r4" style="border-left:3px solid #bc8cff;">
+        <div class="card-icon">🥧</div>
+        <div class="card-title" style="color:#bc8cff">Raspberry Pi</div>
+        <div class="card-desc">Dieser ~35€ Mini-Computer läuft mit Linux — perfekt zum Lernen</div>
+      </div>
+      <div class="card" id="r5" style="border-left:3px solid #58a6ff; grid-column: span 2;">
+        <div class="card-icon">☁️</div>
+        <div class="card-title" style="color:#58a6ff">Cloud &amp; KI</div>
+        <div class="card-desc">AWS, Google Cloud, Azure — alle großen Cloud-Plattformen laufen auf Linux. Auch KI-Modelle werden auf Linux-Servern trainiert.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       SCENE 4 — Terminal Probe
+       ════════════════════════════════════ -->
+  <div class="scene" id="scene-3">
+    <div class="scene-tag">Erste Schritte</div>
+    <div class="scene-title" style="font-size:clamp(22px,3vw,38px)">
+      Linux <span class="accent">sofort ausprobieren</span> — ohne Installation
+    </div>
+    <div class="scene-subtitle" style="margin-top:10px;">
+      Geh auf <span class="kw">webminal.org</span> — ein echtes Linux-Terminal, das direkt im Browser läuft.
+    </div>
+
+    <div class="terminal" id="terminal-demo">
+      <div class="terminal-bar">
+        <span class="t-r"></span><span class="t-y"></span><span class="t-g"></span>
+        <span class="t-title">terminal — webminal.org</span>
+      </div>
+      <div class="terminal-body" id="termBody">
+        <div class="cmd-line">
+          <span class="prompt">user@webminal:~$</span>
+          <span class="cmd" id="cmd1"></span>
+          <span class="cursor" id="cur1"></span>
+        </div>
+        <div class="output-line" id="out1" style="display:none;">Linux <span class="hl">5.15.0-91-generic</span> #101-Ubuntu SMP</div>
+        <div class="cmd-line" id="cmdline2" style="display:none; margin-top:10px;">
+          <span class="prompt">user@webminal:~$</span>
+          <span class="cmd" id="cmd2"></span>
+          <span class="cursor" id="cur2"></span>
+        </div>
+        <div class="output-line" id="out2" style="display:none;">NAME=<span class="hl">"Ubuntu"</span></div>
+        <div class="output-line" id="out3" style="display:none;">VERSION=<span class="hl">"22.04.3 LTS (Jammy Jellyfish)"</span></div>
+        <div class="output-line" id="out4" style="display:none;">ID=ubuntu</div>
+      </div>
+    </div>
+
+    <div class="fade-up" id="s3-hint" style="margin-top:16px; font-size:12px; color:#6e7681; font-family:monospace; display:flex; align-items:center; gap:8px;">
+      <span style="color:#3fb950;">→</span> Diese Befehle funktionieren auf jedem Linux-System weltweit
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       SCENE 5 — Distributionen
+       ════════════════════════════════════ -->
+  <div class="scene" id="scene-4">
+    <div class="scene-tag">Linux-Varianten</div>
+    <div class="scene-title" style="font-size:clamp(22px,3vw,38px)">
+      <span class="accent">Distributionen</span> — für jeden etwas dabei
+    </div>
+    <div class="scene-subtitle" style="margin-top:8px; font-size:clamp(12px,1.3vw,15px);">
+      Der Linux-Kern ist wie ein Motor. Verschiedene Teams bauen unterschiedliche Autos drumherum.
+    </div>
+
+    <div class="distro-grid" style="max-width:760px; margin-top:20px;">
+      <div class="distro-card" id="d1">
+        <div class="distro-logo" style="background:#e9542022; color:#e95420; font-size:22px;">🟠</div>
+        <div>
+          <div class="distro-name">Ubuntu</div>
+          <div class="distro-desc">Super für Anfänger — viel Hilfe online, einfach zu installieren</div>
+          <span class="distro-badge" style="background:#e9542020; color:#e95420;">Empfohlen für Einsteiger</span>
+        </div>
+      </div>
+      <div class="distro-card" id="d2">
+        <div class="distro-logo" style="background:#d70a5320; color:#d70a53; font-size:22px;">🔴</div>
+        <div>
+          <div class="distro-name">Debian</div>
+          <div class="distro-desc">Sehr stabil — wird gerne auf Servern eingesetzt</div>
+          <span class="distro-badge" style="background:#d70a5320; color:#d70a53;">Server &amp; Stabilität</span>
+        </div>
+      </div>
+      <div class="distro-card" id="d3">
+        <div class="distro-logo" style="background:#bc8cff20; color:#bc8cff; font-size:22px;">🫐</div>
+        <div>
+          <div class="distro-name">Raspberry Pi OS</div>
+          <div class="distro-desc">Extra für den Mini-Computer Raspberry Pi gemacht</div>
+          <span class="distro-badge" style="background:#bc8cff20; color:#bc8cff;">Hardware &amp; Basteln</span>
+        </div>
+      </div>
+      <div class="distro-card" id="d4">
+        <div class="distro-logo" style="background:#3fb95020; color:#3fb950; font-size:22px;">🐧</div>
+        <div>
+          <div class="distro-name">Kali Linux</div>
+          <div class="distro-desc">Für Sicherheitsforschung — erst wenn du Grundlagen kennst</div>
+          <span class="distro-badge" style="background:#3fb95020; color:#3fb950;">Sicherheitsforschung</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="fade-up" id="s4-note" style="margin-top:16px; font-size:12px; color:#6e7681; font-family:monospace; display:flex; align-items:center; gap:8px; max-width:680px;">
+      <span style="color:#3fb950;">✓</span> In diesem Kurs lernst du Befehle, die auf <span style="color:#e6edf3; margin-left:4px;">allen</span>&nbsp;Linux-Varianten funktionieren
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       SCENE 6 — Outro / Next
+       ════════════════════════════════════ -->
+  <div class="scene" id="scene-5">
+    <div class="outro-badge">
+      <span>✓</span> Lektion 01 abgeschlossen
+    </div>
+    <div class="scene-title" style="font-size:clamp(28px,4.5vw,58px);">
+      Du weißt jetzt<br>
+      <span class="accent">was Linux ist</span>
+    </div>
+    <div class="scene-subtitle fade-up" id="s5-sub" style="margin-top:14px;">
+      Linux läuft überall, ist kostenlos &amp; Open Source — und du kannst es sofort im Browser testen.
+    </div>
+
+    <div class="next-lesson-card fade-up" id="s5-next">
+      <div class="next-label">Nächste Lektion →</div>
+      <div class="next-title">02 · Terminal: Erste Schritte</div>
+      <div class="next-desc">Dein erstes echtes Terminal-Kommando — und warum Tippen schneller ist als Klicken.</div>
+      <div class="next-arrow">
+        <span style="color:#3fb950;">▶</span> Jetzt weitermachen
+      </div>
+    </div>
+  </div>
+
+</div><!-- /player-wrap -->
+
+<!-- Controls bar below player -->
+<div class="controls-bar">
+  <button class="ctrl-btn" id="barPrev">← Zurück</button>
+  <button class="ctrl-btn" id="barPlay">⏸ Pause</button>
+  <button class="ctrl-btn" id="barNext">Weiter →</button>
+  <div style="flex:1"></div>
+  <span class="speed-label" id="sceneInfo">Szene 1 von 6</span>
+</div>
+
+<script>
+// ─── Data: extracted from lessons.yaml ─────────────────────────────
+const LESSON = {
+  title: "Was ist Linux?",
+  number: 1,
+  totalScenes: 6,
+  sceneDurations: [6000, 8000, 8000, 10000, 8000, 99999] // ms, last = manual
+};
+
+// ─── State ──────────────────────────────────────────────────────────
+let current = 0;
+let playing = true;
+let timer = null;
+let progressTimer = null;
+let startTime = null;
+let elapsed = 0;
+
+const scenes = document.querySelectorAll('.scene');
+const progressBar = document.getElementById('progressBar');
+const sceneCounter = document.getElementById('sceneCounter');
+const sceneDots = document.getElementById('sceneDots');
+const btnPlay = document.getElementById('btnPlay');
+const barPlay = document.getElementById('barPlay');
+const sceneInfo = document.getElementById('sceneInfo');
+
+// ─── Build dots ─────────────────────────────────────────────────────
+for (let i = 0; i < LESSON.totalScenes; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  d.addEventListener('click', () => goTo(i));
+  sceneDots.appendChild(d);
+}
+
+// ─── Typing effect ──────────────────────────────────────────────────
+function typeText(el, text, speed = 55) {
+  return new Promise(resolve => {
+    el.textContent = '';
+    let i = 0;
+    const iv = setInterval(() => {
+      el.textContent += text[i++];
+      if (i >= text.length) { clearInterval(iv); resolve(); }
+    }, speed);
+  });
+}
+
+// ─── Scene animations ───────────────────────────────────────────────
+async function animateScene(idx) {
+  if (idx === 0) {
+    setTimeout(() => document.getElementById('s0-sub')?.classList.add('revealed'), 400);
+    setTimeout(() => document.getElementById('s0-tag1')?.classList.add('revealed'), 700);
+    setTimeout(() => document.getElementById('s0-tag2')?.classList.add('revealed'), 900);
+    setTimeout(() => document.getElementById('s0-tag3')?.classList.add('revealed'), 1100);
+  }
+  if (idx === 1) {
+    ['c1','c2','c3','c4'].forEach((id, i) => {
+      setTimeout(() => document.getElementById(id)?.classList.add('revealed'), 400 + i * 180);
+    });
+    setTimeout(() => document.getElementById('s1-bottom')?.classList.add('revealed'), 1400);
+  }
+  if (idx === 2) {
+    ['r1','r2','r3','r4','r5'].forEach((id, i) => {
+      setTimeout(() => document.getElementById(id)?.classList.add('revealed'), 300 + i * 200);
+    });
+  }
+  if (idx === 3) {
+    const cmd1 = document.getElementById('cmd1');
+    const cur1 = document.getElementById('cur1');
+    const cmd2 = document.getElementById('cmd2');
+    const cur2 = document.getElementById('cur2');
+
+    // reset
+    if (cmd1) cmd1.textContent = '';
+    ['out1','cmdline2','out2','out3','out4'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+
+    setTimeout(async () => {
+      if (!cmd1) return;
+      cur1.style.display = '';
+      await typeText(cmd1, 'uname -r');
+      cur1.style.display = 'none';
+      document.getElementById('out1').style.display = '';
+
+      await new Promise(r => setTimeout(r, 800));
+      document.getElementById('cmdline2').style.display = '';
+      cur2.style.display = '';
+      await typeText(cmd2, 'cat /etc/os-release');
+      cur2.style.display = 'none';
+      ['out2','out3','out4'].forEach((id, i) => {
+        setTimeout(() => { document.getElementById(id).style.display = ''; }, i * 200);
+      });
+      setTimeout(() => document.getElementById('s3-hint')?.classList.add('revealed'), 1400);
+    }, 500);
+  }
+  if (idx === 4) {
+    ['d1','d2','d3','d4'].forEach((id, i) => {
+      setTimeout(() => document.getElementById(id)?.classList.add('revealed'), 300 + i * 200);
+    });
+    setTimeout(() => document.getElementById('s4-note')?.classList.add('revealed'), 1500);
+  }
+  if (idx === 5) {
+    setTimeout(() => document.getElementById('s5-sub')?.classList.add('revealed'), 500);
+    setTimeout(() => document.getElementById('s5-next')?.classList.add('revealed'), 900);
+  }
+}
+
+// ─── Navigation ─────────────────────────────────────────────────────
+function goTo(idx) {
+  if (idx < 0 || idx >= LESSON.totalScenes) return;
+
+  scenes[current].classList.remove('active');
+  document.querySelectorAll('.dot')[current].classList.remove('active');
+
+  current = idx;
+
+  scenes[current].classList.add('active');
+  document.querySelectorAll('.dot')[current].classList.add('active');
+  sceneCounter.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(LESSON.totalScenes).padStart(2, '0');
+  sceneInfo.textContent = 'Szene ' + (current + 1) + ' von ' + LESSON.totalScenes;
+
+  // Reset cards/animations in the scene
+  scenes[current].querySelectorAll('.card, .distro-card, .fade-up, .tree-line').forEach(el => {
+    el.classList.remove('revealed');
+  });
+
+  animateScene(current);
+  restartTimer();
+}
+
+function next() { if (current < LESSON.totalScenes - 1) goTo(current + 1); }
+function prev() { if (current > 0) goTo(current - 1); }
+
+// ─── Progress bar ───────────────────────────────────────────────────
+function restartTimer() {
+  clearInterval(timer);
+  clearInterval(progressTimer);
+  progressBar.style.transition = 'none';
+  progressBar.style.width = '0%';
+  startTime = Date.now();
+  elapsed = 0;
+
+  const dur = LESSON.sceneDurations[current];
+  if (!playing || dur >= 90000) return;
+
+  progressBar.style.transition = `width ${dur}ms linear`;
+  requestAnimationFrame(() => { progressBar.style.width = '100%'; });
+
+  timer = setTimeout(() => { if (playing) next(); }, dur);
+}
+
+function togglePlay() {
+  playing = !playing;
+  const icon = playing ? '⏸' : '▶';
+  btnPlay.textContent = icon;
+  barPlay.textContent = playing ? '⏸ Pause' : '▶ Play';
+
+  if (playing) {
+    restartTimer();
+  } else {
+    clearTimeout(timer);
+    clearInterval(progressTimer);
+    const dur = LESSON.sceneDurations[current];
+    const pct = dur >= 90000 ? 0 : Math.min(100, ((Date.now() - startTime) / dur) * 100);
+    progressBar.style.transition = 'none';
+    progressBar.style.width = pct + '%';
+  }
+}
+
+// ─── Event listeners ────────────────────────────────────────────────
+document.getElementById('btnPrev').addEventListener('click', prev);
+document.getElementById('btnNext').addEventListener('click', next);
+document.getElementById('btnPlay').addEventListener('click', togglePlay);
+document.getElementById('barPrev').addEventListener('click', prev);
+document.getElementById('barNext').addEventListener('click', next);
+document.getElementById('barPlay').addEventListener('click', togglePlay);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  if (e.key === 'p') togglePlay();
+});
+
+// ─── Start ──────────────────────────────────────────────────────────
+animateScene(0);
+restartTimer();
+</script>
+</body>
+</html>
