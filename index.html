@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenLearn — Video Experimente Übersicht</title>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg: #0a0c14;
+  --surface: #111520;
+  --border: rgba(255,255,255,0.07);
+  --text: #e2e8f0;
+  --muted: rgba(226,232,240,0.45);
+  --c1: #60a5fa;
+  --c2: #34d399;
+  --c3: #f472b6;
+  --c4: #fb923c;
+  --c5: #a78bfa;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+  padding: 40px 24px 80px;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 48px;
+}
+
+.logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, #60a5fa, #a78bfa);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 900; color: #fff;
+}
+
+.top-bar h1 {
+  font-size: 20px; font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.top-bar .tag {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+
+.hero {
+  max-width: 820px;
+  margin: 0 auto 60px;
+  text-align: center;
+}
+
+.hero h2 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  background: linear-gradient(135deg, #fff 30%, rgba(255,255,255,0.5));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 16px;
+}
+
+.hero p {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.65;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.theme-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(96,165,250,0.1);
+  border: 1px solid rgba(96,165,250,0.25);
+  border-radius: 24px;
+  padding: 6px 16px;
+  font-size: 13px;
+  color: var(--c1);
+  margin-bottom: 24px;
+}
+
+.theme-badge span { opacity: 0.6; }
+
+.grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.card:hover {
+  border-color: rgba(255,255,255,0.15);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+}
+
+.card:hover::before { opacity: 1; }
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.card-number {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent);
+  opacity: 0.8;
+}
+
+.status-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid;
+}
+
+.status-live {
+  color: #4ade80;
+  border-color: rgba(74,222,128,0.3);
+  background: rgba(74,222,128,0.08);
+}
+
+.status-new {
+  color: #fb923c;
+  border-color: rgba(251,146,60,0.3);
+  background: rgba(251,146,60,0.08);
+}
+
+.status-demo {
+  color: #a78bfa;
+  border-color: rgba(167,139,250,0.3);
+  background: rgba(167,139,250,0.08);
+}
+
+.card-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  margin-bottom: 8px;
+  color: #fff;
+}
+
+.card-sub {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 16px;
+}
+
+.card-desc {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+  flex: 1;
+  margin-bottom: 20px;
+}
+
+.features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.features li {
+  font-size: 12px;
+  color: rgba(226,232,240,0.6);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.features li::before {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+.folder-tag {
+  font-size: 10px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 8px;
+  color: rgba(226,232,240,0.4);
+  margin-bottom: 20px;
+  display: inline-block;
+}
+
+.card-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #000;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 8px 16px;
+  border-radius: 8px;
+  transition: opacity 0.15s;
+}
+
+.card:hover .open-btn { opacity: 0.85; }
+
+.tech-tag {
+  font-size: 10px;
+  color: var(--muted);
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.divider {
+  max-width: 1100px;
+  margin: 56px auto 40px;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.section-label {
+  max-width: 1100px;
+  margin: 0 auto 24px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.legacy-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.legacy-card {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.15s, color 0.15s;
+}
+
+.legacy-card:hover {
+  background: rgba(255,255,255,0.04);
+  color: var(--text);
+}
+
+.legacy-card .num {
+  font-size: 10px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  opacity: 0.4;
+  margin-right: 12px;
+}
+
+footer {
+  max-width: 1100px;
+  margin: 60px auto 0;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(226,232,240,0.25);
+}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="logo">O</div>
+  <h1>OpenLearn — Video Experimente</h1>
+  <span class="tag">Port 8090</span>
+</div>
+
+<div class="hero">
+  <div class="theme-badge">
+    <span>Thema:</span>
+    Linux Lektion 1 — Was ist Linux? / Hardware-Grundlagen
+  </div>
+  <h2>5 Wege zum perfekten Bildungsfilm</h2>
+  <p>Jede Option ist ein anderer Ansatz um dieselbe Lektion visuell zu vermitteln — von Three.js Cinematic bis zum Avatar-Presenter.</p>
+</div>
+
+<p class="section-label">Neue Experimente — Optionen 1–5</p>
+<div class="grid">
+
+  <!-- Option 1 -->
+  <a class="card" href="./08-option1-threejs-v2/" style="--accent: #60a5fa;">
+    <div class="card-header">
+      <div class="card-number">Option 1 von 5</div>
+      <div class="status-badge status-new">Neu</div>
+    </div>
+    <div class="card-title">Three.js Cinematic v2</div>
+    <div class="card-sub">WebGL + Canvas-Texturen + Spring-Physik</div>
+    <div class="card-desc">
+      Wie Option 06, aber mit echten Canvas-generierten Schaltkreis-Texturen auf jeder Oberfläche. Presenter-Overlay mit CSS-Avatar und Web Speech API.
+    </div>
+    <ul class="features">
+      <li>Brushed-Aluminium &amp; Circuit-Texturen via Canvas API</li>
+      <li>CSS-Presenter mit Sprechblasen + Sprachausgabe</li>
+      <li>Erklärungstexte beim Explode ("36 MB ultraschnell...")</li>
+      <li>Bloom + ACES Tone Mapping + RoomEnvironment</li>
+    </ul>
+    <div class="folder-tag">08-option1-threejs-v2/index.html</div>
+    <div class="card-cta">
+      <span class="open-btn">Öffnen &rarr;</span>
+      <span class="tech-tag">three.js 0.170</span>
+    </div>
+  </a>
+
+  <!-- Option 2 -->
+  <a class="card" href="./09-option2-spline/" style="--accent: #34d399;">
+    <div class="card-header">
+      <div class="card-number">Option 2 von 5</div>
+      <div class="status-badge status-new">Neu</div>
+    </div>
+    <div class="card-title">CSS 3D Premium</div>
+    <div class="card-sub">Spline-ähnlich — ohne Spline-Abo</div>
+    <div class="card-desc">
+      Beeindruckendes CSS 3D Erlebnis — echte 3D-Boxen aus CSS, Glass Morphism, Film-Grain, Auto-Sequence. Kein Three.js nötig.
+    </div>
+    <ul class="features">
+      <li>Echte CSS-3D Boxen (front + back + 4 Seiten)</li>
+      <li>Glass Morphism mit backdrop-filter blur</li>
+      <li>Auto-Sequence: Karten kommen nacheinander ins Bild</li>
+      <li>Film-Grain via SVG feTurbulence Filter</li>
+    </ul>
+    <div class="folder-tag">09-option2-spline/index.html</div>
+    <div class="card-cta">
+      <span class="open-btn">Öffnen &rarr;</span>
+      <span class="tech-tag">Pure CSS + JS</span>
+    </div>
+  </a>
+
+  <!-- Option 3 -->
+  <a class="card" href="./10-option3-blender/" style="--accent: #f472b6;">
+    <div class="card-header">
+      <div class="card-number">Option 3 von 5</div>
+      <div class="status-badge status-demo">Demo + Script</div>
+    </div>
+    <div class="card-title">Blender Studio-Stil</div>
+    <div class="card-sub">Product-Photography-Look + bpy Script</div>
+    <div class="card-desc">
+      Seriöse Bildungsästhetik: weiß/grauer Hintergrund, weiche Schatten, Technikmagazin-Look. Enthält ein echtes Blender-Python-Script.
+    </div>
+    <ul class="features">
+      <li>Studio-Beleuchtung (Key + Fill + Rim) via CSS</li>
+      <li>Weiß/Grau statt Schwarz — seriöse Bildungsästhetik</li>
+      <li>CSS-Reflexionen auf weißer Oberfläche</li>
+      <li>Blender bpy Python-Script zum Rendern als MP4</li>
+    </ul>
+    <div class="folder-tag">10-option3-blender/index.html</div>
+    <div class="card-cta">
+      <span class="open-btn">Öffnen &rarr;</span>
+      <span class="tech-tag">CSS 3D + bpy Script</span>
+    </div>
+  </a>
+
+  <!-- Option 4 -->
+  <a class="card" href="./11-option4-avatar/" style="--accent: #fb923c;">
+    <div class="card-header">
+      <div class="card-number">Option 4 von 5</div>
+      <div class="status-badge status-new">Neu</div>
+    </div>
+    <div class="card-title">Avatar-Zentriert</div>
+    <div class="card-sub">Der Presenter IST der Film</div>
+    <div class="card-desc">
+      Wie HeyGen/Synthesia — ohne API. Canvas-Avatar mit Blinzeln, Mund-Animation, Atemanimation. 16:9 Split-Layout mit Auto-Play Sequenz.
+    </div>
+    <ul class="features">
+      <li>Canvas-Avatar: Gesicht, Blinzeln, Mund-Animation</li>
+      <li>Web Speech API: Alex erklärt auf Deutsch</li>
+      <li>Auto-Play: Intro → CPU → RAM → GPU → SSD → Linux</li>
+      <li>16:9 Split: Avatar links 40%, Inhalt rechts 60%</li>
+    </ul>
+    <div class="folder-tag">11-option4-avatar/index.html</div>
+    <div class="card-cta">
+      <span class="open-btn">Öffnen &rarr;</span>
+      <span class="tech-tag">Canvas API + Web Speech</span>
+    </div>
+  </a>
+
+  <!-- Option 5 -->
+  <a class="card" href="./12-option5-gltf/" style="--accent: #a78bfa;">
+    <div class="card-header">
+      <div class="card-number">Option 5 von 5</div>
+      <div class="status-badge status-demo">Demo</div>
+    </div>
+    <div class="card-title">Photorealistisches WebGL</div>
+    <div class="card-sub">Echte GLTF-Modelle + maximale Qualität</div>
+    <div class="card-desc">
+      Three.js mit echten GLTF-Modellen, PMREM, OrbitControls, EffectComposer. Zeigt den Weg zu Meshy AI und Sketchfab-Modellen.
+    </div>
+    <ul class="features">
+      <li>Echter GLTF-Modell-Import (DamagedHelmet Demo)</li>
+      <li>PMREMGenerator + HDR-Umgebung, ACES Filmic</li>
+      <li>EffectComposer: Bloom + Vignette</li>
+      <li>Anleitung: Meshy AI / Sketchfab echte CPU-Modelle</li>
+    </ul>
+    <div class="folder-tag">12-option5-gltf/index.html</div>
+    <div class="card-cta">
+      <span class="open-btn">Öffnen &rarr;</span>
+      <span class="tech-tag">three.js + GLTFLoader</span>
+    </div>
+  </a>
+
+</div>
+
+<hr class="divider">
+
+<p class="section-label">Ältere Experimente — 01–07</p>
+<div class="legacy-grid">
+  <a class="legacy-card" href="./01-linux-was-ist-linux/">
+    <span><span class="num">01</span>Linux Was ist Linux</span>
+    <span>&rarr;</span>
+  </a>
+  <a class="legacy-card" href="./02-linux-cinematic/">
+    <span><span class="num">02</span>Linux Cinematic</span>
+    <span>&rarr;</span>
+  </a>
+  <a class="legacy-card" href="./03-linux-trailer/">
+    <span><span class="num">03</span>Linux Trailer</span>
+    <span>&rarr;</span>
+  </a>
+  <a class="legacy-card" href="./04-homepage-concept/">
+    <span><span class="num">04</span>Homepage Concept</span>
+    <span>&rarr;</span>
+  </a>
+  <a class="legacy-card" href="./05-lesson-teacher/">
+    <span><span class="num">05</span>Lesson Teacher</span>
+    <span>&rarr;</span>
+  </a>
+  <a class="legacy-card" href="./06-threejs-cinematic-3d/">
+    <span><span class="num">06</span>Three.js Cinematic 3D (Original)</span>
+    <span>&rarr;</span>
+  </a>
+  <a class="legacy-card" href="./07-cpu-real-architecture/">
+    <span><span class="num">07</span>CPU Real Architecture (SVG)</span>
+    <span>&rarr;</span>
+  </a>
+  <a class="legacy-card" href="./remotion-workshop-videos/">
+    <span><span class="num">R</span>Remotion — MP4 Generator</span>
+    <span>&rarr;</span>
+  </a>
+</div>
+
+<footer>
+  OpenLearn Video Experiments &nbsp;&middot;&nbsp; Linux Lektion 1 &nbsp;&middot;&nbsp; Port 8090
+</footer>
+
+</body>
+</html>

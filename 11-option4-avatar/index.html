@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Option 4 — Talking Avatar (HeyGen-Stil)</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;}
+#stage{
+  width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;
+  margin:auto;position:relative;overflow:hidden;
+  background:#0a0d18;
+}
+/* grid bg */
+#stage::before{content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(40,80,160,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(40,80,160,0.04) 1px,transparent 1px);
+  background-size:3.5% 6.2%;pointer-events:none;}
+
+#badge{position:absolute;top:2%;right:2%;font-size:0.7vw;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:rgba(100,160,255,0.4);font-family:monospace;z-index:20;}
+
+/* ── LAYOUT ── */
+#layout{display:flex;width:100%;height:100%;}
+
+/* LEFT: Avatar column */
+#avatar-col{
+  width:38%;height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:0 0 3% 2%;
+  position:relative;
+  border-right:1px solid rgba(255,255,255,0.05);
+}
+/* Ambient glow behind avatar */
+#avatar-glow{
+  position:absolute;bottom:-5%;left:50%;transform:translateX(-50%);
+  width:60%;height:50%;
+  background:radial-gradient(ellipse at 50% 80%,rgba(79,130,255,0.12) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+/* Avatar canvas container */
+#avatar-wrap{
+  width:80%;
+  position:relative;
+  flex-shrink:0;
+}
+#avatarCanvas{display:block;width:100%;height:auto;border-radius:1vw;}
+/* Name badge */
+#name-badge{
+  position:absolute;bottom:-1.5vw;left:50%;transform:translateX(-50%);
+  background:rgba(10,15,35,0.95);border:1px solid rgba(79,130,255,0.25);
+  border-radius:20px;padding:0.3vw 1.2vw;
+  font-size:0.7vw;font-weight:700;color:#fff;
+  letter-spacing:0.05em;white-space:nowrap;
+}
+#name-badge span{color:rgba(100,160,255,0.7);}
+
+/* Voice activity indicator */
+#voice-bar{
+  display:flex;align-items:center;gap:0.2vw;height:2vw;margin:1.5vw 0 1vw;
+  opacity:0;transition:opacity 0.3s;
+}
+#voice-bar.active{opacity:1;}
+.vb{width:0.25vw;border-radius:0.25vw;background:linear-gradient(180deg,#60a5fa,#3b82f6);
+  animation:vbounce 0.6s ease-in-out infinite;}
+.vb:nth-child(1){height:0.6vw;animation-delay:0s;}
+.vb:nth-child(2){height:1.4vw;animation-delay:0.08s;}
+.vb:nth-child(3){height:1.9vw;animation-delay:0.16s;}
+.vb:nth-child(4){height:1.4vw;animation-delay:0.24s;}
+.vb:nth-child(5){height:0.8vw;animation-delay:0.32s;}
+.vb:nth-child(6){height:1.6vw;animation-delay:0.1s;}
+.vb:nth-child(7){height:1.0vw;animation-delay:0.28s;}
+@keyframes vbounce{0%,100%{transform:scaleY(0.4);}50%{transform:scaleY(1);}}
+
+/* Transcript text */
+#transcript{
+  width:100%;background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.07);border-radius:0.8vw;
+  padding:0.8vw 1vw;font-size:0.75vw;color:rgba(200,220,255,0.6);
+  line-height:1.6;min-height:4vw;
+}
+#transcript strong{color:#fff;}
+
+/* RIGHT: Content column */
+#content-col{
+  width:62%;height:100%;
+  display:flex;flex-direction:column;
+  padding:5% 4% 3%;
+  overflow:hidden;
+}
+
+/* Header */
+#content-header{margin-bottom:3%;}
+#ch-eyebrow{font-size:0.75vw;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:rgba(100,160,255,0.5);margin-bottom:0.6vw;}
+#ch-title{font-size:2.8vw;font-weight:800;color:#fff;line-height:1.15;}
+#ch-title .accent{color:#60a5fa;}
+#ch-prog{display:flex;gap:0.5vw;margin-top:1vw;align-items:center;}
+.prog-step{height:0.25vw;flex:1;border-radius:0.25vw;background:rgba(255,255,255,0.1);transition:background 0.5s;}
+.prog-step.done{background:#60a5fa;}
+.prog-step.active{background:linear-gradient(90deg,#60a5fa,#a78bfa);}
+
+/* Content cards */
+#cards-area{flex:1;display:flex;flex-direction:column;gap:1.5%;position:relative;overflow:hidden;}
+
+/* Main content card */
+.ccard{
+  background:rgba(15,20,45,0.8);
+  border:1px solid rgba(100,160,255,0.12);
+  border-radius:1vw;
+  padding:1.5vw 2vw;
+  position:absolute;inset:0;
+  display:flex;gap:2vw;align-items:stretch;
+  opacity:0;transform:translateX(3vw);
+  transition:opacity 0.6s,transform 0.6s;
+  box-shadow:0 0.5vw 3vw rgba(0,0,0,0.4);
+}
+.ccard.show{opacity:1;transform:translateX(0);}
+.ccard.hide{opacity:0;transform:translateX(-3vw);}
+
+/* Card visual (left of card) */
+.ccard-visual{
+  width:40%;flex-shrink:0;
+  border-radius:0.8vw;
+  overflow:hidden;position:relative;
+  background:rgba(0,0,0,0.4);
+}
+.ccard-canvas{display:block;width:100%;height:100%;}
+
+/* Card text (right) */
+.ccard-text{flex:1;display:flex;flex-direction:column;justify-content:center;}
+.ccard-tag{font-size:0.6vw;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;margin-bottom:0.5vw;}
+.ccard-name{font-size:2vw;font-weight:800;color:#fff;margin-bottom:0.5vw;}
+.ccard-sub{font-size:0.75vw;color:rgba(200,220,255,0.4);letter-spacing:0.08em;margin-bottom:1vw;}
+.ccard-desc{font-size:0.85vw;color:rgba(200,220,255,0.75);line-height:1.65;}
+.ccard-desc strong{color:#fff;}
+.ccard-specs{display:flex;gap:0.8vw;margin-top:1.2vw;flex-wrap:wrap;}
+.spec-pill{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:0.3vw 0.8vw;font-size:0.65vw;color:rgba(200,220,255,0.6);font-weight:600;}
+.spec-pill b{color:#fff;}
+
+/* Controls */
+#controls{display:flex;justify-content:space-between;align-items:center;margin-top:2%;flex-shrink:0;}
+.btn-ctrl{
+  height:2.5vw;padding:0 1.2vw;border-radius:0.6vw;
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);
+  color:rgba(255,255,255,0.6);font-size:0.75vw;cursor:pointer;
+  transition:background 0.15s;
+}
+.btn-ctrl:hover{background:rgba(255,255,255,0.1);}
+#btn-auto{
+  height:2.5vw;padding:0 1.5vw;border-radius:0.6vw;
+  background:linear-gradient(135deg,#3b82f6,#7c3aed);border:none;
+  color:#fff;font-size:0.75vw;font-weight:700;cursor:pointer;
+}
+
+#back{position:absolute;bottom:1.5%;left:2%;font-size:0.75vw;color:rgba(255,255,255,0.2);text-decoration:none;z-index:20;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="badge">Option 4 von 5 — Talking Avatar (HeyGen-Stil)</div>
+  <div id="layout">
+    <!-- AVATAR COLUMN -->
+    <div id="avatar-col">
+      <div id="avatar-glow"></div>
+      <div id="avatar-wrap">
+        <canvas id="avatarCanvas" width="360" height="480"></canvas>
+        <div id="name-badge">Alex — <span>Linux-Experte</span></div>
+      </div>
+      <div id="voice-bar">
+        <div class="vb"></div><div class="vb"></div><div class="vb"></div>
+        <div class="vb"></div><div class="vb"></div><div class="vb"></div><div class="vb"></div>
+      </div>
+      <div id="transcript">Willkommen! Ich bin Alex, dein Linux-Kursleiter. Heute erkläre ich dir die Hardware die Linux steuert.</div>
+    </div>
+
+    <!-- CONTENT COLUMN -->
+    <div id="content-col">
+      <div id="content-header">
+        <div id="ch-eyebrow">Linux Grundlagen · Lektion 1</div>
+        <div id="ch-title">Was steckt in<br>deinem <span class="accent">Computer?</span></div>
+        <div id="ch-prog"></div>
+      </div>
+      <div id="cards-area"></div>
+      <div id="controls">
+        <button class="btn-ctrl" onclick="prev()">← Zurück</button>
+        <button id="btn-auto" onclick="toggleAuto()">▶ Auto-Abspielen</button>
+        <button class="btn-ctrl" onclick="next()">Weiter →</button>
+      </div>
+    </div>
+  </div>
+  <a id="back" href="../index.html">← Übersicht</a>
+</div>
+
+<script>
+const SLIDES=[
+  {
+    tag:'Einführung',color:'#60a5fa',name:'Linux & Hardware',sub:'Das Betriebssystem das alles steuert',
+    desc:'<strong>Linux</strong> ist ein Betriebssystem — es ist die Software die alle Hardware-Teile koordiniert. Ob CPU, RAM, GPU oder SSD — Linux spricht mit jedem Bauteil.',
+    specs:[{k:'Lizenz',v:'Open Source'},{k:'Marktanteil',v:'96% Server'},{k:'Kerne',v:'Linux Kernel'}],
+    speech:'Hallo! Ich bin Alex, dein Linux-Kursleiter. Linux ist ein Betriebssystem das die gesamte Hardware koordiniert. Heute schauen wir uns die wichtigsten Bauteile an.',
+    draw(ctx,w,h){
+      ctx.fillStyle='#050810';ctx.fillRect(0,0,w,h);
+      // Linux penguin stylized
+      ctx.fillStyle='rgba(96,165,250,0.15)';ctx.beginPath();ctx.ellipse(w/2,h*0.5,w*0.35,h*0.4,0,0,Math.PI*2);ctx.fill();
+      ctx.font=`bold ${h*0.35}px system-ui`;ctx.textAlign='center';ctx.fillStyle='#fff';
+      ctx.fillText('🐧',w/2,h*0.58);
+      ctx.font=`bold ${h*0.08}px system-ui`;ctx.fillStyle='rgba(96,165,250,0.8)';
+      ctx.fillText('LINUX',w/2,h*0.82);
+      ctx.font=`${h*0.05}px monospace`;ctx.fillStyle='rgba(100,160,255,0.4)';
+      ctx.fillText('$ uname -r',w/2,h*0.92);
+    },
+  },
+  {
+    tag:'Prozessor',color:'#60a5fa',name:'CPU',sub:'Intel Core i9-13900K · 24 Kerne',
+    desc:'Die <strong>CPU</strong> ist das Gehirn. Sie führt alle Berechnungen durch: wenn du in Linux einen Befehl eintippst, übernimmt die CPU die Ausführung — in weniger als einer Nanosekunde.',
+    specs:[{k:'Kerne',v:'24 (8P+16E)'},{k:'Takt',v:'bis 5,8 GHz'},{k:'Fertigung',v:'Intel 7'}],
+    speech:'Die CPU ist das Gehirn deines Computers. Sie hat 24 Kerne — 8 Performance-Kerne für schwere Aufgaben, und 16 Effizienz-Kerne für Hintergrundarbeit. Linux verteilt Aufgaben intelligent auf alle Kerne.',
+    draw(ctx,w,h,t){
+      ctx.fillStyle='#050810';ctx.fillRect(0,0,w,h);
+      // CPU chip top view
+      const cx=w/2,cy=h*0.5,s=Math.min(w,h)*0.35;
+      // PCB
+      ctx.fillStyle='#061a0a';ctx.fillRect(cx-s*1.1,cy-s*1.1,s*2.2,s*2.2);
+      ctx.strokeStyle='rgba(50,120,60,0.5)';ctx.lineWidth=2;ctx.strokeRect(cx-s*1.1,cy-s*1.1,s*2.2,s*2.2);
+      // Die
+      ctx.fillStyle='#0d1830';ctx.fillRect(cx-s,cy-s,s*2,s*2);
+      ctx.strokeStyle='rgba(60,120,255,0.3)';ctx.lineWidth=1;ctx.strokeRect(cx-s,cy-s,s*2,s*2);
+      // P-Cores block (blue)
+      ctx.fillStyle='rgba(37,99,235,0.4)';ctx.fillRect(cx-s*0.9,cy-s*0.9,s*1.1,s*1.2);
+      ctx.strokeStyle='rgba(96,165,250,0.6)';ctx.lineWidth=1;ctx.strokeRect(cx-s*0.9,cy-s*0.9,s*1.1,s*1.2);
+      // Sub-cores
+      for(let r=0;r<2;r++)for(let c=0;c<2;c++){
+        ctx.fillStyle=`rgba(60,120,255,${0.25+Math.sin(t*2+r+c)*0.1})`;
+        ctx.fillRect(cx-s*0.85+c*s*0.5,cy-s*0.85+r*s*0.55,s*0.42,s*0.46);
+      }
+      // Cache (orange)
+      ctx.fillStyle='rgba(180,120,20,0.3)';ctx.fillRect(cx+s*0.25,cy-s*0.9,s*0.6,s*1.2);
+      ctx.strokeStyle='rgba(250,180,50,0.5)';ctx.lineWidth=1;ctx.strokeRect(cx+s*0.25,cy-s*0.9,s*0.6,s*1.2);
+      // E-Cores
+      ctx.fillStyle='rgba(20,60,140,0.4)';ctx.fillRect(cx-s*0.9,cy+s*0.35,s*1.1,s*0.5);
+      ctx.strokeStyle='rgba(60,100,200,0.4)';ctx.lineWidth=1;ctx.strokeRect(cx-s*0.9,cy+s*0.35,s*1.1,s*0.5);
+      // Labels
+      ctx.font=`bold ${h*0.055}px monospace`;ctx.fillStyle='rgba(96,165,250,0.8)';ctx.textAlign='center';
+      ctx.fillText('P-Cores',cx-s*0.35,cy-s*0.2);
+      ctx.font=`${h*0.04}px monospace`;ctx.fillStyle='rgba(250,180,50,0.7)';
+      ctx.fillText('L3',cx+s*0.55,cy+0.05*h);
+      ctx.fillStyle='rgba(100,140,220,0.6)';ctx.font=`${h*0.04}px monospace`;
+      ctx.fillText('E-Cores',cx-s*0.35,cy+s*0.65);
+      // LGA pins
+      ctx.fillStyle='rgba(200,160,20,0.3)';
+      for(let i=0;i<8;i++){ctx.fillRect(cx-s*1.08+i*s*0.28,cy-s*1.08,s*0.08,s*0.08);}
+    },
+  },
+  {
+    tag:'Arbeitsspeicher',color:'#4ade80',name:'RAM',sub:'Samsung DDR5-6400 · 32 GB',
+    desc:'Der <strong>RAM</strong> speichert alle Daten die gerade aktiv genutzt werden. Linux ist extrem effizient: selbst 512 MB reichen für einen Server. Mit 32 GB laufen hunderte Programme gleichzeitig.',
+    specs:[{k:'Kapazität',v:'32 GB'},{k:'Bandbreite',v:'96 GB/s'},{k:'Typ',v:'DDR5-6400'}],
+    speech:'Der RAM ist wie ein Schreibtisch. Alles was du gerade nutzt liegt darauf. Linux ist sehr sparsam mit RAM — ein Server läuft sogar mit nur 512 Megabyte. Aber mehr RAM bedeutet mehr Programme gleichzeitig.',
+    draw(ctx,w,h,t){
+      ctx.fillStyle='#050810';ctx.fillRect(0,0,w,h);
+      // RAM stick side view
+      const bx=w*0.08,by=h*0.2,bw=w*0.84,bh=h*0.5;
+      // PCB
+      ctx.fillStyle='#071a09';ctx.fillRect(bx,by,bw,bh);
+      ctx.strokeStyle='rgba(40,180,80,0.4)';ctx.lineWidth=2;ctx.strokeRect(bx,by,bw,bh);
+      // Chips on top
+      const chipW=bw/8,chipH=bh*0.6;
+      for(let i=0;i<8;i++){
+        const glow=Math.sin(t*3+i*0.5)*0.15;
+        ctx.fillStyle=`rgba(15,20,30,${0.8+glow})`;
+        ctx.fillRect(bx+i*chipW+chipW*0.1,by+bh*0.05,chipW*0.8,chipH);
+        ctx.strokeStyle=`rgba(40,180,80,${0.3+glow})`;ctx.lineWidth=0.5;
+        ctx.strokeRect(bx+i*chipW+chipW*0.1,by+bh*0.05,chipW*0.8,chipH);
+        // Active chip glow
+        if(i===Math.floor(t*2)%8){
+          ctx.fillStyle='rgba(40,200,80,0.12)';
+          ctx.fillRect(bx+i*chipW+chipW*0.1,by+bh*0.05,chipW*0.8,chipH);
+        }
+      }
+      // Gold contacts
+      ctx.fillStyle='rgba(200,160,20,0.6)';ctx.fillRect(bx,by+bh*0.85,bw,bh*0.12);
+      // Notch
+      ctx.fillStyle='#050810';ctx.fillRect(bx+bw*0.6-4,by+bh*0.85,8,bh*0.12);
+      // Data flow line
+      const flowX=bx+(t%1)*bw;
+      ctx.fillStyle='rgba(40,220,80,0.8)';ctx.beginPath();ctx.arc(flowX,by+bh*0.5,3,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(40,220,80,0.2)';ctx.beginPath();ctx.arc(flowX,by+bh*0.5,8,0,Math.PI*2);ctx.fill();
+      // Labels
+      ctx.font=`bold ${h*0.06}px monospace`;ctx.fillStyle='rgba(74,222,128,0.9)';ctx.textAlign='center';
+      ctx.fillText('DDR5',w/2,by-h*0.04);
+      ctx.font=`${h*0.04}px system-ui`;ctx.fillStyle='rgba(100,200,120,0.5)';
+      ctx.fillText('32 GB · 6400 MT/s',w/2,by+bh+h*0.06);
+    },
+  },
+  {
+    tag:'Grafikkarte',color:'#a78bfa',name:'GPU',sub:'NVIDIA RTX 4090 · 24 GB VRAM',
+    desc:'Die <strong>GPU</strong> hat 16.384 parallele Kerne — ideal für Grafik, KI und wissenschaftliche Berechnungen. Linux unterstützt GPUs über Open-Source-Treiber (Mesa/AMD) oder proprietäre Treiber (NVIDIA).',
+    specs:[{k:'CUDA-Kerne',v:'16.384'},{k:'VRAM',v:'24 GB GDDR6X'},{k:'FP32',v:'82 TFLOPS'}],
+    speech:'Die GPU hat 16.000 kleine Rechenkerne. Sie rechnet viele Dinge gleichzeitig — perfekt für Grafik und künstliche Intelligenz. Linux unterstützt GPUs sehr gut, besonders AMD und Intel sogar vollständig Open Source.',
+    draw(ctx,w,h,t){
+      ctx.fillStyle='#050810';ctx.fillRect(0,0,w,h);
+      // GPU die top view - many small cores
+      const cx=w/2,cy=h*0.45,rs=Math.min(w,h)*0.38;
+      ctx.fillStyle='#0d0a1a';ctx.fillRect(cx-rs,cy-rs*0.8,rs*2,rs*1.6);
+      ctx.strokeStyle='rgba(120,80,220,0.4)';ctx.lineWidth=1.5;
+      ctx.strokeRect(cx-rs,cy-rs*0.8,rs*2,rs*1.6);
+      // CUDA cores grid
+      const cols=16,rows=8,cw=rs*1.9/cols,ch=rs*1.3/rows;
+      for(let r=0;r<rows;r++){for(let c=0;c<cols;c++){
+        const active=Math.sin(t*4+r*1.3+c*0.7)>0.6;
+        ctx.fillStyle=active?`rgba(120,80,220,0.6)`:`rgba(60,40,120,0.3)`;
+        ctx.fillRect(cx-rs*0.95+c*cw+1,cy-rs*0.75+r*ch+1,cw-2,ch-2);
+      }}
+      // VRAM blocks
+      ctx.fillStyle='rgba(20,20,40,0.8)';ctx.fillRect(cx-rs,cy+rs*0.85,rs*2,rs*0.3);
+      ctx.strokeStyle='rgba(80,60,180,0.5)';ctx.lineWidth=1;ctx.strokeRect(cx-rs,cy+rs*0.85,rs*2,rs*0.3);
+      for(let i=0;i<6;i++){ctx.fillStyle='rgba(80,60,180,0.4)';ctx.fillRect(cx-rs*0.9+i*rs*0.32,cy+rs*0.87,rs*0.28,rs*0.26);}
+      ctx.font=`bold ${h*0.055}px monospace`;ctx.fillStyle='rgba(167,139,250,0.9)';ctx.textAlign='center';
+      ctx.fillText('16.384 Shader-Kerne',cx,cy-rs*0.88);
+      ctx.font=`${h*0.04}px monospace`;ctx.fillStyle='rgba(120,80,220,0.6)';
+      ctx.fillText('24 GB GDDR6X VRAM',cx,cy+rs*1.25);
+    },
+  },
+  {
+    tag:'Massenspeicher',color:'#fcd34d',name:'SSD',sub:'Samsung 990 Pro 2TB NVMe M.2',
+    desc:'Die <strong>SSD</strong> speichert Linux und alle deine Dateien dauerhaft — auch ohne Strom. NVMe über PCIe ist 10× schneller als alte SATA-SSDs. Linux bootet in unter 10 Sekunden von einer NVMe-SSD.',
+    specs:[{k:'Lesen',v:'7.450 MB/s'},{k:'Kapazität',v:'2 TB'},{k:'Format',v:'M.2 2280'}],
+    speech:'Die SSD speichert alles dauerhaft. Linux und deine Dateien bleiben auch ohne Strom gespeichert. NVMe-SSDs sind 10 mal schneller als alte Festplatten. Linux bootet in unter 10 Sekunden.',
+    draw(ctx,w,h,t){
+      ctx.fillStyle='#050810';ctx.fillRect(0,0,w,h);
+      // M.2 stick
+      const bx=w*0.05,by=h*0.25,bw=w*0.9,bh=h*0.12;
+      // PCB
+      ctx.fillStyle='#0a0f20';ctx.fillRect(bx,by,bw,bh);
+      ctx.strokeStyle='rgba(180,120,20,0.4)';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,bw,bh);
+      // NAND chips
+      const nw=bw/7;
+      for(let i=0;i<4;i++){
+        ctx.fillStyle='#0a0a0a';ctx.fillRect(bx+i*nw*1.7+nw*0.1,by+bh*0.1,nw*1.4,bh*0.8);
+        ctx.strokeStyle='rgba(180,120,20,0.3)';ctx.lineWidth=0.5;ctx.strokeRect(bx+i*nw*1.7+nw*0.1,by+bh*0.1,nw*1.4,bh*0.8);
+      }
+      // Controller
+      ctx.fillStyle='#111';ctx.fillRect(bx+nw*7.5,by+bh*0.1,nw*1.2,bh*0.8);
+      // Gold contacts
+      ctx.fillStyle='rgba(200,160,20,0.5)';ctx.fillRect(bx+bw*0.8,by,bw*0.18,bh);
+      // Data flow animation
+      const fp=(t*0.5)%1;
+      const grd=ctx.createLinearGradient(bx,0,bx+bw,0);
+      grd.addColorStop(Math.max(0,fp-0.1),'transparent');
+      grd.addColorStop(fp,'rgba(252,211,77,0.6)');
+      grd.addColorStop(Math.min(1,fp+0.1),'transparent');
+      ctx.fillStyle=grd;ctx.fillRect(bx,by+bh*0.4,bw,bh*0.2);
+      // NAND 3D layers visualization
+      const ly=by+bh*1.4;
+      for(let l=0;l<6;l++){
+        ctx.fillStyle=`rgba(180,120,20,${0.05+l*0.03})`;
+        ctx.fillRect(bx+bw*0.05,ly+l*h*0.04,bw*0.5,h*0.03);
+        ctx.strokeStyle=`rgba(220,160,30,${0.2+l*0.05})`;ctx.lineWidth=0.5;
+        ctx.strokeRect(bx+bw*0.05,ly+l*h*0.04,bw*0.5,h*0.03);
+        ctx.font=`${h*0.03}px monospace`;ctx.fillStyle='rgba(200,150,30,0.5)';ctx.textAlign='left';
+        ctx.fillText(`Layer ${l+1}`,bx+bw*0.58,ly+l*h*0.04+h*0.022);
+      }
+      ctx.font=`bold ${h*0.055}px monospace`;ctx.fillStyle='rgba(252,211,77,0.9)';ctx.textAlign='center';
+      ctx.fillText('NVMe M.2 2280',w/2,by-h*0.06);
+      ctx.font=`${h*0.04}px monospace`;ctx.fillStyle='rgba(200,160,50,0.5)';
+      ctx.fillText('7.450 MB/s Lesegeschwindigkeit',w/2,by+bh+h*0.06);
+    },
+  },
+];
+
+// Build cards
+const cardsArea=document.getElementById('cards-area');
+const progEl=document.getElementById('ch-prog');
+const cardEls=[];
+
+SLIDES.forEach((s,i)=>{
+  const card=document.createElement('div');
+  card.className='ccard';
+  const canvas=document.createElement('canvas');
+  canvas.className='ccard-canvas';
+  canvas.width=400;canvas.height=300;
+  const vis=document.createElement('div');vis.className='ccard-visual';vis.appendChild(canvas);
+  card.innerHTML=`
+    <div class="ccard-tag" style="color:${s.color}">${s.tag}</div>
+    <div class="ccard-name" style="color:${s.color}">${s.name}</div>
+    <div class="ccard-sub">${s.sub}</div>
+    <div class="ccard-desc">${s.desc}</div>
+    <div class="ccard-specs">${s.specs.map(sp=>`<div class="spec-pill"><b>${sp.v}</b> ${sp.k}</div>`).join('')}</div>
+  `;
+  const textDiv=document.createElement('div');textDiv.className='ccard-text';
+  textDiv.innerHTML=card.innerHTML;
+  card.innerHTML='';
+  card.appendChild(vis);
+  card.appendChild(textDiv);
+  cardsArea.appendChild(card);
+  cardEls.push({el:card,canvas,def:s});
+  // Progress step
+  const step=document.createElement('div');step.className='prog-step';progEl.appendChild(step);
+});
+
+// Avatar
+const avatarCanvas=document.getElementById('avatarCanvas');
+const actx=avatarCanvas.getContext('2d');
+let mouthOpen=0,blinkT=0,talking=false,breathT=0;
+
+function drawAvatar(t){
+  const w=360,h=480;
+  actx.clearRect(0,0,w,h);
+  // Background (video-call style: blurred background)
+  actx.fillStyle='#0a1020';actx.fillRect(0,0,w,h);
+  // Blurred office bg suggestion
+  for(let i=0;i<8;i++){
+    actx.fillStyle=`rgba(${40+i*10},${60+i*8},${120+i*10},0.08)`;
+    actx.fillRect(i*50-10,0,60,h);
+  }
+  // Gradient overlay
+  const grad=actx.createLinearGradient(0,h*0.4,0,h);
+  grad.addColorStop(0,'rgba(10,16,32,0)');grad.addColorStop(1,'rgba(10,16,32,0.5)');
+  actx.fillStyle=grad;actx.fillRect(0,h*0.4,w,h*0.6);
+  // Body / shoulders
+  const breathY=Math.sin(breathT)*3;
+  actx.fillStyle='#1a2a4a';
+  actx.beginPath();actx.moveTo(-20,h);actx.lineTo(w+20,h);
+  actx.lineTo(w+20,h*0.7+breathY);actx.quadraticCurveTo(w/2,h*0.55+breathY,−20,h*0.7+breathY);actx.fill();
+  // Shirt white
+  actx.fillStyle='rgba(240,245,255,0.9)';
+  actx.beginPath();actx.moveTo(w*0.35,h*0.68+breathY);actx.lineTo(w/2,h*0.85);actx.lineTo(w*0.65,h*0.68+breathY);actx.fill();
+  // Tie
+  actx.fillStyle='#3b82f6';
+  actx.beginPath();actx.moveTo(w/2-8,h*0.71+breathY);actx.lineTo(w/2,h*0.86);actx.lineTo(w/2+8,h*0.71+breathY);actx.fill();
+  // Neck
+  actx.fillStyle='#d4a574';actx.fillRect(w/2-18,h*0.56+breathY,36,h*0.14);
+  // Head
+  actx.fillStyle='#d4a574';actx.beginPath();actx.ellipse(w/2,h*0.36+breathY,90,110,0,0,Math.PI*2);actx.fill();
+  // Hair
+  actx.fillStyle='#1a1008';
+  actx.beginPath();actx.ellipse(w/2,h*0.2+breathY,95,65,0,0,Math.PI);actx.fill();
+  actx.beginPath();actx.ellipse(w/2,h*0.16+breathY,96,60,0,0,Math.PI);actx.fill();
+  // Side hair
+  actx.fillStyle='#1a1008';
+  actx.beginPath();actx.ellipse(w*0.17,h*0.34+breathY,22,30,0.2,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(w*0.83,h*0.34+breathY,22,30,-0.2,0,Math.PI*2);actx.fill();
+  // Ears
+  actx.fillStyle='#c4956a';
+  actx.beginPath();actx.ellipse(w*0.19,h*0.38+breathY,18,22,0,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(w*0.81,h*0.38+breathY,18,22,0,0,Math.PI*2);actx.fill();
+  actx.fillStyle='#b87a4a';
+  actx.beginPath();actx.ellipse(w*0.19,h*0.38+breathY,10,13,0,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(w*0.81,h*0.38+breathY,10,13,0,0,Math.PI*2);actx.fill();
+  // Glasses frame
+  actx.strokeStyle='#3a2010';actx.lineWidth=4;
+  actx.strokeRect(w*0.28,h*0.29+breathY,72,46);
+  actx.strokeRect(w*0.49,h*0.29+breathY,72,46);
+  actx.beginPath();actx.moveTo(w*0.49,h*0.31+breathY);actx.lineTo(w*0.28+72,h*0.31+breathY);actx.stroke();
+  // Bridge
+  actx.beginPath();actx.moveTo(w*0.49,h*0.315+breathY);actx.lineTo(w*0.49-5,h*0.315+breathY);actx.stroke();
+  // Eyes + blink
+  const blinkScale=blinkT>0?0.2:1;
+  actx.fillStyle='#fff';
+  actx.beginPath();actx.ellipse(w*0.35,h*0.32+breathY,22,16*blinkScale,0,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(w*0.64,h*0.32+breathY,22,16*blinkScale,0,0,Math.PI*2);actx.fill();
+  actx.fillStyle='#3a2a10';
+  actx.beginPath();actx.ellipse(w*0.36,h*0.325+breathY,14,14*blinkScale,0,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(w*0.65,h*0.325+breathY,14,14*blinkScale,0,0,Math.PI*2);actx.fill();
+  // Iris
+  actx.fillStyle='#5a8a3a';
+  actx.beginPath();actx.ellipse(w*0.36,h*0.325+breathY,9,9*blinkScale,0,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(w*0.65,h*0.325+breathY,9,9*blinkScale,0,0,Math.PI*2);actx.fill();
+  actx.fillStyle='#000';
+  actx.beginPath();actx.ellipse(w*0.36,h*0.325+breathY,5,5*blinkScale,0,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(w*0.65,h*0.325+breathY,5,5*blinkScale,0,0,Math.PI*2);actx.fill();
+  actx.fillStyle='rgba(255,255,255,0.8)';
+  actx.beginPath();actx.arc(w*0.37,h*0.318+breathY,3,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.arc(w*0.66,h*0.318+breathY,3,0,Math.PI*2);actx.fill();
+  // Eyebrows
+  actx.strokeStyle='#1a1008';actx.lineWidth=5;actx.lineCap='round';
+  actx.beginPath();actx.moveTo(w*0.28,h*0.28+breathY);actx.quadraticCurveTo(w*0.35,h*0.265+breathY,w*0.43,h*0.275+breathY);actx.stroke();
+  actx.beginPath();actx.moveTo(w*0.57,h*0.275+breathY);actx.quadraticCurveTo(w*0.64,h*0.265+breathY,w*0.71,h*0.28+breathY);actx.stroke();
+  // Nose
+  actx.strokeStyle='#b87a4a';actx.lineWidth=2.5;actx.lineCap='round';
+  actx.beginPath();actx.moveTo(w/2,h*0.36+breathY);actx.quadraticCurveTo(w/2+12,h*0.40+breathY,w/2,h*0.41+breathY);actx.stroke();
+  // Mouth
+  const mh=12+mouthOpen*28;
+  actx.fillStyle='#7a3828';
+  actx.beginPath();actx.ellipse(w/2,h*0.455+breathY,36,mh,0,0,Math.PI);actx.fill();
+  if(mouthOpen>0.3){
+    // Teeth
+    actx.fillStyle='rgba(240,240,230,0.9)';
+    actx.beginPath();actx.ellipse(w/2,h*0.455+breathY,32,mh*0.5,0,0,Math.PI);actx.fill();
+    // Tongue
+    if(mouthOpen>0.6){actx.fillStyle='#c06050';actx.beginPath();actx.ellipse(w/2,h*0.455+breathY+mh*0.4,20,mh*0.35,0,0,Math.PI);actx.fill();}
+  }
+  // Subtle cheek blush
+  actx.fillStyle='rgba(220,140,120,0.08)';
+  actx.beginPath();actx.ellipse(w*0.24,h*0.40+breathY,28,20,0,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(w*0.76,h*0.40+breathY,28,20,0,0,Math.PI*2);actx.fill();
+}
+
+// State
+let current=0,autoPlaying=false,autoTimer=null;
+let talkTimer=0;
+
+function setSpeech(text){
+  document.getElementById('transcript').innerHTML=text;
+  if(window.speechSynthesis){
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,''));
+    u.lang='de-DE';u.rate=0.93;
+    const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('de'))||speechSynthesis.getVoices()[0];
+    if(v)u.voice=v;
+    u.onstart=()=>{talking=true;document.getElementById('voice-bar').classList.add('active');};
+    u.onend=()=>{talking=false;document.getElementById('voice-bar').classList.remove('active');mouthOpen=0;};
+    speechSynthesis.speak(u);
+  }
+}
+speechSynthesis?.addEventListener('voiceschanged',()=>{});
+
+function showSlide(idx){
+  cardEls.forEach(({el},i)=>{
+    el.classList.remove('show','hide');
+    if(i===idx)setTimeout(()=>el.classList.add('show'),50);
+    else el.classList.add('hide');
+  });
+  const steps=[...document.getElementById('ch-prog').children];
+  steps.forEach((s,i)=>{
+    s.classList.remove('done','active');
+    if(i<idx)s.classList.add('done');
+    else if(i===idx)s.classList.add('active');
+  });
+  setSpeech(SLIDES[idx].speech);
+}
+
+function prev(){current=Math.max(0,current-1);showSlide(current);}
+function next(){current=Math.min(SLIDES.length-1,current+1);showSlide(current);}
+function toggleAuto(){
+  autoPlaying=!autoPlaying;
+  document.getElementById('btn-auto').textContent=autoPlaying?'⏸ Pause':'▶ Auto-Abspielen';
+  if(autoPlaying){
+    autoTimer=setInterval(()=>{
+      current=(current+1)%SLIDES.length;showSlide(current);
+    },8000);
+  }else{clearInterval(autoTimer);}
+}
+
+// Canvas draw loop
+let animT=0;
+function loop(){
+  requestAnimationFrame(loop);
+  animT+=0.016;
+  breathT+=0.016*0.8;
+  blinkT=Math.max(0,blinkT-0.016*8);
+  if(Math.random()<0.016*0.5&&blinkT===0)blinkT=1;
+  talkTimer+=0.016;
+  if(talking)mouthOpen=0.5+Math.sin(talkTimer*14)*0.5;
+  else mouthOpen=Math.max(0,mouthOpen-0.016*6);
+  drawAvatar(animT);
+  // Draw current card visual
+  const cd=cardEls[current];
+  if(cd){const ctx=cd.canvas.getContext('2d');cd.def.draw(ctx,400,300,animT);}
+}
+
+// Init
+showSlide(0);
+loop();
+</script>
+</body>
+</html>

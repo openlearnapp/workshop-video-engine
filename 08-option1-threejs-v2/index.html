@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Option 1 — Three.js v2: Canvas-Texturen + Presenter</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#000; overflow:hidden; font-family:system-ui; }
+#cc { width:100vw; height:100vh; position:relative; }
+canvas { display:block; }
+
+.label {
+  background:rgba(0,0,0,0.80); border:1.5px solid var(--c);
+  border-radius:8px; padding:4px 10px 20px;
+  color:var(--c); font-size:11px; font-weight:800;
+  white-space:nowrap; pointer-events:none;
+  opacity:0; transform:translateY(6px);
+  transition:opacity 0.4s,transform 0.4s;
+  box-shadow:0 0 16px var(--c), 0 2px 8px rgba(0,0,0,0.8);
+  max-width:160px; white-space:normal; line-height:1.4;
+}
+.label .sub { font-size:9px; font-weight:400; color:rgba(255,255,255,0.5); margin-top:3px; display:block; }
+.label.visible { opacity:1; transform:translateY(0); }
+
+#hud { position:absolute; top:28px; left:50%; transform:translateX(-50%); text-align:center; pointer-events:none; z-index:10; }
+#comp-name { font-size:28px; font-weight:900; color:#fff; letter-spacing:2px; text-shadow:0 0 40px currentColor; opacity:0; transition:opacity 0.6s; }
+#comp-sub { font-size:11px; font-weight:400; letter-spacing:4px; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-top:4px; opacity:0; transition:opacity 0.6s 0.15s; }
+
+#option-badge { position:absolute; top:14px; left:14px; font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:rgba(100,160,255,0.6); font-family:monospace; z-index:20; }
+#phase-label { position:absolute; bottom:52px; left:50%; transform:translateX(-50%); font-size:10px; letter-spacing:3px; text-transform:uppercase; color:rgba(255,255,255,0.18); pointer-events:none; }
+#dots { position:absolute; bottom:28px; left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; pointer-events:none; }
+.dot { height:6px; border-radius:3px; background:rgba(255,255,255,0.2); transition:width 0.4s,background 0.4s; width:6px; }
+.dot.active { width:24px; }
+
+/* Presenter */
+#presenter {
+  position:absolute; bottom:24px; left:20px; z-index:50;
+  display:flex; align-items:flex-end; gap:10px; pointer-events:none;
+}
+#avatar {
+  width:72px; height:72px; border-radius:50%; flex-shrink:0;
+  border:2px solid rgba(79,142,247,0.5);
+  box-shadow:0 0 24px rgba(79,142,247,0.25);
+  overflow:hidden; background:#1a1d2e;
+  position:relative;
+}
+#avatar canvas { display:block; }
+#speech {
+  max-width:260px; background:rgba(8,12,28,0.92);
+  border:1px solid rgba(79,142,247,0.25); border-radius:10px;
+  padding:10px 13px; font-size:12px; color:#c8d4f0;
+  line-height:1.55; backdrop-filter:blur(10px);
+  transition:opacity 0.4s;
+}
+#speech strong { color:#fff; }
+#speech-name { font-size:9px; color:rgba(79,142,247,0.7); font-weight:700; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:4px; }
+
+#back { position:absolute; bottom:14px; right:14px; font-size:11px; color:rgba(255,255,255,0.25); text-decoration:none; z-index:20; }
+#back:hover { color:rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+<div id="cc">
+  <div id="option-badge">Option 1 von 5 — Three.js Cinematic v2</div>
+  <div id="hud">
+    <div id="comp-name">CPU</div>
+    <div id="comp-sub">Central Processing Unit</div>
+  </div>
+  <div id="phase-label">INITIALISIERUNG</div>
+  <div id="dots"></div>
+  <div id="presenter">
+    <div id="avatar"><canvas id="avatarCanvas" width="72" height="72"></canvas></div>
+    <div id="speech">
+      <div id="speech-name">Alex — Linux-Experte</div>
+      <div id="speech-text">Willkommen! Schau dir die Bauteile an — jedes Teil wird für dich erklärt.</div>
+    </div>
+  </div>
+  <a id="back" href="../index.html">← Übersicht</a>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass }     from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ── SPRING ──────────────────────────────────────────────────────────────────
+function tickSpring(s,target,k=55,d=9,dt=0.016){
+  const f=(target-s.pos)*k-s.vel*d; s.vel+=f*dt; s.pos+=s.vel*dt; return s.pos;
+}
+
+// ── CANVAS TEXTURES ──────────────────────────────────────────────────────────
+function circuitTex(w,h,base,trace,density=1.5) {
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const x=c.getContext('2d');
+  x.fillStyle=base; x.fillRect(0,0,w,h);
+  // subtle gradient
+  const g=x.createLinearGradient(0,0,w,h);
+  g.addColorStop(0,'rgba(255,255,255,0.05)'); g.addColorStop(1,'rgba(0,0,0,0.1)');
+  x.fillStyle=g; x.fillRect(0,0,w,h);
+  x.strokeStyle=trace; x.lineWidth=0.9;
+  const step=Math.max(8,Math.floor(16/density));
+  const rng=Math.random;
+  for(let px=0;px<w;px+=step){
+    for(let py=0;py<h;py+=step){
+      const r=rng();
+      if(r<0.28){x.beginPath();x.moveTo(px,py);x.lineTo(px+step*(rng()>0.4?2:1),py);x.stroke();}
+      else if(r<0.56){x.beginPath();x.moveTo(px,py);x.lineTo(px,py+step*(rng()>0.4?2:1));x.stroke();}
+      else if(r<0.7){x.beginPath();x.moveTo(px,py);x.lineTo(px+step,py);x.lineTo(px+step,py+step);x.stroke();}
+      else if(r<0.78){x.beginPath();x.moveTo(px,py);x.lineTo(px,py+step);x.lineTo(px+step,py+step);x.stroke();}
+      if(rng()<0.045*density){x.fillStyle=trace;x.beginPath();x.arc(px,py,1.8,0,Math.PI*2);x.fill();}
+    }
+  }
+  // IC outlines
+  for(let i=0;i<density*5;i++){
+    const cx=rng()*w,cy=rng()*h,cw=10+rng()*22,ch=8+rng()*14;
+    x.strokeStyle=trace; x.lineWidth=0.7;
+    x.strokeRect(cx-cw/2,cy-ch/2,cw,ch);
+    for(let p=0;p<Math.floor(cw/5);p++){
+      x.fillStyle=trace; x.fillRect(cx-cw/2+p*5,cy-ch/2-1.5,2,1.5);
+    }
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function brushedAlumTex(w,h) {
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#d0d6dc'); g.addColorStop(0.3,'#ecf0f4'); g.addColorStop(0.7,'#dde2e8'); g.addColorStop(1,'#c4cacf');
+  x.fillStyle=g; x.fillRect(0,0,w,h);
+  for(let y=0;y<h;y++){
+    if(Math.random()>0.65){x.strokeStyle=`rgba(255,255,255,${0.02+Math.random()*0.05})`;x.lineWidth=1;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();}
+    if(Math.random()>0.82){x.strokeStyle=`rgba(0,0,0,${0.01+Math.random()*0.02})`;x.lineWidth=1;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();}
+  }
+  // engraving text area
+  x.fillStyle='rgba(0,0,0,0.06)'; x.fillRect(w*0.3,h*0.35,w*0.4,h*0.3);
+  return new THREE.CanvasTexture(c);
+}
+
+function pcbTex(w,h) {
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const x=c.getContext('2d');
+  x.fillStyle='#072210'; x.fillRect(0,0,w,h);
+  x.strokeStyle='rgba(160,100,15,0.35)'; x.lineWidth=1.2;
+  for(let px=0;px<w;px+=14){
+    for(let py=0;py<h;py+=14){
+      if(Math.random()<0.35){x.beginPath();x.moveTo(px,py);x.lineTo(px+14,py);x.stroke();}
+      if(Math.random()<0.35){x.beginPath();x.moveTo(px,py);x.lineTo(px,py+14);x.stroke();}
+      if(Math.random()<0.06){x.fillStyle='rgba(200,130,20,0.5)';x.beginPath();x.arc(px,py,2.2,0,Math.PI*2);x.fill();}
+    }
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function pinsTex(w,h) {
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const x=c.getContext('2d');
+  x.fillStyle='#071a08'; x.fillRect(0,0,w,h);
+  const gx=x.createLinearGradient(0,0,w,h);
+  gx.addColorStop(0,'#c8a020'); gx.addColorStop(0.5,'#e8c040'); gx.addColorStop(1,'#a07010');
+  x.fillStyle=gx;
+  const s=8;
+  for(let px=4;px<w;px+=s){
+    for(let py=4;py<h;py+=s){
+      x.fillRect(px-1.5,py-1.5,3,3);
+    }
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function cacheTex(w,h) {
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const x=c.getContext('2d');
+  x.fillStyle='#0d1a38'; x.fillRect(0,0,w,h);
+  x.strokeStyle='rgba(80,140,255,0.18)'; x.lineWidth=0.6;
+  const step=6;
+  for(let px=0;px<w;px+=step){x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke();}
+  for(let py=0;py<h;py+=step){x.beginPath();x.moveTo(0,py);x.lineTo(w,py);x.stroke();}
+  // memory cells
+  for(let px=0;px<w;px+=step*2){
+    for(let py=0;py<h;py+=step*2){
+      if(Math.random()<0.3){x.fillStyle='rgba(60,120,255,0.12)';x.fillRect(px+1,py+1,step-2,step-2);}
+    }
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+// Descriptions shown in presenter
+const DESCS = {
+  cpu: {
+    'Prozessorkerne': 'Das <strong>Rechenwerk</strong> — hier führt die CPU alle Berechnungen durch. Bis zu <strong>5,8 GHz</strong> Taktfrequenz.',
+    'L3-Cache': '<strong>36 MB Ultraschnellspeicher</strong> direkt im Chip — 100× schneller als RAM. Speichert häufig genutzte Daten.',
+    'I/O Die': '<strong>I/O Die</strong> — verwaltet alle Ein-/Ausgabe: PCIe, USB, Thunderbolt. Verbindet CPU mit der Außenwelt.',
+    'PCB-Substrat': '<strong>PCB-Substrat (FR4)</strong> — die grüne Leiterplatte. Alle Chips sitzen darauf und sind durch Kupferleiterbahnen verbunden.',
+    'Wärme-Spreader': '<strong>IHS (Integrated Heatspreader)</strong> — das Metalldeckel aus Kupfer/Nickel. Verteilt die Wärme gleichmäßig.',
+    'LGA Pin-Array': '<strong>1700 Gold-Kontakte</strong> (LGA1700 Sockel) — jeder Pin leitet Strom oder Daten zwischen CPU und Mainboard.',
+  },
+  ram: {
+    'DDR5-Chip A': '<strong>DDR5 Speicherchip</strong> — jeder Chip speichert mehrere Gigabyte Arbeitsspeicher. 16 Chips auf einem Riegel.',
+    'Timing-Controller': '<strong>Timing-Controller</strong> — steuert exakt wann Daten gelesen/geschrieben werden. Bestimmt die <strong>CL-Latenz</strong>.',
+    'SPD-EEPROM': '<strong>SPD-Chip</strong> (Serial Presence Detect) — kleiner EEPROM der dem PC die RAM-Specs mitteilt.',
+    'PCB-Platine': '<strong>PCB-Platine</strong> — trägt alle Chips. Kupferbahnen verbinden alle Komponenten mit dem Speicherbus.',
+    'Gold-Kontakte': '<strong>Gold-Kontakte</strong> — 288 Pins pro DDR5-Riegel. Gold für perfekte Leitfähigkeit und kein Korrodieren.',
+    'DDR5-Chip B': '<strong>DDR5-Chip (Rückseite)</strong> — Dual-Rank: Chips auf beiden Seiten für mehr Kapazität und Dual-Channel.',
+  },
+  gpu: {
+    'GPU-Die': '<strong>GPU-Die (AD102)</strong> — enthält 16.384 CUDA-Kerne. Verarbeitet Grafik und KI-Berechnungen parallel.',
+    'GDDR6X VRAM': '<strong>GDDR6X Video-RAM</strong> — 24 GB mit 384-Bit-Bus. Speichert alle Texturen und Framebuffer.',
+    'VRM-Stufen': '<strong>VRM (Voltage Regulator Module)</strong> — wandelt Mainboard-Strom in saubere, stabile GPU-Spannung um.',
+    'PCIe x16': '<strong>PCIe 4.0 ×16 Kontakte</strong> — 64 GB/s Datenrate. Verbindet GPU mit CPU und RAM.',
+    'Display-Ports': '<strong>Display-Outputs</strong> — 3× DisplayPort 1.4a + 1× HDMI 2.1. Bis zu 8K@60Hz oder 4K@240Hz.',
+    'GDDR6X VRAM B': '<strong>GDDR6X Rückseite</strong> — 12 Chips vorne, 12 hinten = 24 GB VRAM total auf 384-Bit-Bus.',
+  },
+  ssd: {
+    'NAND-Flash A': '<strong>3D NAND V-NAND</strong> — speichert Bits als elektrische Ladung in 3D-gestapelten Schichten. Keine beweglichen Teile.',
+    'NAND-Flash B': '<strong>NAND Flash (zweiter Chip)</strong> — 2 TB Kapazität verteilt auf mehrere NAND-Dice für parallele Lese-/Schreibzugriffe.',
+    'NVMe-Controller': '<strong>NVMe Controller</strong> — koordiniert alle Lese-/Schreibzugriffe. Bis zu 7.450 MB/s Lesegeschwindigkeit.',
+    'M.2 Platine': '<strong>M.2 PCB (2280)</strong> — 80mm lang. Verbindet alle NAND-Chips mit dem Controller über interne Datenwege.',
+    'M.2 Kontakte': '<strong>M.2 Goldkontakte (M-Key)</strong> — 4 PCIe-Lanes direkt von der CPU. Kein SATA-Flaschenhals.',
+    'DRAM-Cache': '<strong>LPDDR4 DRAM-Cache</strong> — 2 GB schneller Schreibpuffer. Linux nutzt ihn für häufig zugegriffene Daten.',
+  },
+};
+
+const COMPS = [
+  {
+    id:'cpu',name:'CPU',sub:'Intel Core i9-13900K · Raptor Lake',color:'#60a5fa',
+    body:{w:2.2,h:2.2,d:0.14,tex:'ihs',metalness:0.95,roughness:0.07,clearcoat:1.0},
+    pieces:[
+      {label:'Prozessorkerne',desc:'Rechenwerk',w:1.55,h:1.4,d:0.13,tex:'circuit-blue',  metalness:0.28,roughness:0.62,em:0x1d4ed8,tx:-2.6,ty:1.9,tz:1.0,rx:0.5,ry:-0.6,rz:0.2},
+      {label:'L3-Cache',      desc:'Schnellspeicher',w:2.15,h:0.5,d:0.08,tex:'cache',   metalness:0.15,roughness:0.70,em:0x1e3a8a,tx:0,ty:2.6,tz:0.7,rx:-0.3,ry:0.5,rz:-0.1},
+      {label:'I/O Die',       desc:'I/O-Controller',w:1.4,h:1.0,d:0.11,tex:'circuit-dark',metalness:0.25,roughness:0.60,em:0x1e3a8a,tx:2.6,ty:1.9,tz:1.3,rx:0.6,ry:0.3,rz:0.3},
+      {label:'PCB-Substrat',  desc:'Leiterplatte',w:2.1,h:2.1,d:0.09,tex:'pcb',         metalness:0.04,roughness:0.93,em:0x14532d,tx:-2.6,ty:-1.9,tz:0.6,rx:-0.4,ry:-0.3,rz:-0.2},
+      {label:'Wärme-Spreader',desc:'Kühldeckel',w:2.0,h:2.0,d:0.05,tex:'ihs',           metalness:0.94,roughness:0.05,em:0x6b7280,tx:0,ty:-2.6,tz:1.5,rx:0.2,ry:-0.5,rz:0.1},
+      {label:'LGA Pin-Array', desc:'1700 Kontakte',w:2.2,h:2.2,d:0.20,tex:'pins',       metalness:0.20,roughness:0.88,em:0x166534,tx:2.6,ty:-1.9,tz:0.9,rx:-0.5,ry:0.4,rz:-0.3},
+    ],
+  },
+  {
+    id:'ram',name:'RAM',sub:'Samsung DDR5-6400 · 16 GB',color:'#4ade80',
+    body:{w:4.0,h:0.85,d:0.10,tex:'pcb',metalness:0.04,roughness:0.90,clearcoat:0.3},
+    pieces:[
+      {label:'DDR5-Chip A',   desc:'Speicherchip',w:0.7,h:0.95,d:0.15,tex:'circuit-dark',metalness:0.55,roughness:0.30,em:0x166534,tx:-2.8,ty:2.1,tz:1.1,rx:0.4,ry:-0.6,rz:0.1},
+      {label:'Timing-Controller',desc:'CL-Steuerung',w:1.2,h:1.0,d:0.13,tex:'circuit-dark',metalness:0.60,roughness:0.25,em:0x15803d,tx:0,ty:2.5,tz:0.9,rx:-0.3,ry:0.5,rz:-0.2},
+      {label:'SPD-EEPROM',    desc:'Spec-Chip',w:0.85,h:0.85,d:0.12,tex:'circuit-dark',  metalness:0.50,roughness:0.35,em:0x166534,tx:2.8,ty:2.1,tz:1.3,rx:0.5,ry:0.4,rz:0.2},
+      {label:'PCB-Platine',   desc:'Leiterplatte',w:4.2,h:0.7,d:0.08,tex:'pcb',          metalness:0.04,roughness:0.92,em:0x14532d,tx:0,ty:-1.6,tz:0.7,rx:-0.1,ry:0,rz:0.05},
+      {label:'Gold-Kontakte', desc:'288 Pins DDR5',w:3.8,h:0.25,d:0.04,tex:'pins',       metalness:1.00,roughness:0.04,em:0xb45309,tx:0,ty:-2.5,tz:1.0,rx:0.1,ry:0,rz:0},
+      {label:'DDR5-Chip B',   desc:'Rückseite',w:0.7,h:0.95,d:0.15,tex:'circuit-dark',   metalness:0.55,roughness:0.30,em:0x166534,tx:-2.8,ty:-2.1,tz:1.4,rx:-0.4,ry:-0.5,rz:-0.1},
+    ],
+  },
+  {
+    id:'gpu',name:'GPU',sub:'NVIDIA RTX 4090 Ada Lovelace',color:'#a78bfa',
+    body:{w:4.2,h:1.8,d:0.16,tex:'circuit-dark',metalness:0.28,roughness:0.72,clearcoat:0.4},
+    pieces:[
+      {label:'GPU-Die',       desc:'AD102 · 16.384 Kerne',w:2.2,h:2.0,d:0.13,tex:'circuit-dark',metalness:0.30,roughness:0.60,em:0x4c1d95,tx:-2.7,ty:2.1,tz:1.3,rx:0.4,ry:-0.5,rz:0.2},
+      {label:'GDDR6X VRAM',   desc:'24 GB · 384-Bit',w:1.4,h:1.4,d:0.13,tex:'circuit-dark',metalness:0.55,roughness:0.30,em:0x5b21b6,tx:0,ty:2.6,tz:1.1,rx:-0.3,ry:0.5,rz:-0.1},
+      {label:'VRM-Stufen',    desc:'Spannungsregler',w:1.8,h:1.2,d:0.14,tex:'circuit-blue',metalness:0.22,roughness:0.75,em:0x3b0764,tx:2.7,ty:2.1,tz:1.5,rx:0.5,ry:0.3,rz:0.3},
+      {label:'PCIe x16',      desc:'64 GB/s',w:3.8,h:0.22,d:0.06,tex:'pins',             metalness:1.00,roughness:0.04,em:0x92400e,tx:-2.2,ty:-1.9,tz:0.7,rx:-0.2,ry:0,rz:0.05},
+      {label:'Display-Ports', desc:'DP 1.4a + HDMI 2.1',w:2.4,h:0.8,d:0.32,tex:'circuit-dark',metalness:0.80,roughness:0.15,em:0x1e1b4b,tx:0,ty:-2.5,tz:1.3,rx:0.2,ry:-0.3,rz:0.05},
+      {label:'GDDR6X VRAM B', desc:'Rückseite · 12 Chips',w:1.4,h:1.4,d:0.13,tex:'circuit-dark',metalness:0.55,roughness:0.30,em:0x5b21b6,tx:2.7,ty:-2.1,tz:1.1,rx:-0.5,ry:0.4,rz:-0.2},
+    ],
+  },
+  {
+    id:'ssd',name:'SSD',sub:'Samsung 990 Pro 2TB NVMe M.2',color:'#fcd34d',
+    body:{w:4.4,h:0.45,d:0.08,tex:'pcb',metalness:0.10,roughness:0.86,clearcoat:0.2},
+    pieces:[
+      {label:'NAND-Flash A',  desc:'3D V-NAND',w:1.4,h:1.2,d:0.14,tex:'circuit-dark',   metalness:0.50,roughness:0.30,em:0x78350f,tx:-2.7,ty:2.1,tz:1.3,rx:0.4,ry:-0.5,rz:0.2},
+      {label:'NAND-Flash B',  desc:'Zweiter Chip',w:1.4,h:1.2,d:0.14,tex:'circuit-dark', metalness:0.50,roughness:0.30,em:0x92400e,tx:0,ty:2.6,tz:1.0,rx:-0.3,ry:0.5,rz:-0.1},
+      {label:'NVMe-Controller',desc:'7.450 MB/s',w:1.2,h:1.2,d:0.14,tex:'circuit-dark',  metalness:0.55,roughness:0.28,em:0x7c2d12,tx:2.7,ty:2.1,tz:1.5,rx:0.5,ry:0.3,rz:0.3},
+      {label:'M.2 Platine',   desc:'2280 Format',w:4.6,h:0.4,d:0.06,tex:'pcb',           metalness:0.10,roughness:0.88,em:0x1e3a5f,tx:0,ty:-1.5,tz:0.7,rx:-0.1,ry:0,rz:0},
+      {label:'M.2 Kontakte',  desc:'M-Key PCIe',w:3.6,h:0.18,d:0.04,tex:'pins',          metalness:1.00,roughness:0.04,em:0x92400e,tx:0,ty:-2.3,tz:1.0,rx:0.05,ry:0,rz:0},
+      {label:'DRAM-Cache',    desc:'2 GB Schreibpuffer',w:1.0,h:1.0,d:0.12,tex:'cache',  metalness:0.50,roughness:0.30,em:0x78350f,tx:2.7,ty:-2.1,tz:1.3,rx:-0.4,ry:0.4,rz:-0.2},
+    ],
+  },
+];
+
+// ── RENDERER ─────────────────────────────────────────────────────────────────
+const container=document.getElementById('cc');
+const W=window.innerWidth,H=window.innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(W,H);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const labelRenderer=new CSS2DRenderer();
+labelRenderer.setSize(W,H);
+labelRenderer.domElement.style.cssText='position:absolute;top:0;left:0;pointer-events:none;';
+container.appendChild(labelRenderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x03050a);
+scene.fog=new THREE.Fog(0x03050a,12,22);
+const camera=new THREE.PerspectiveCamera(46,W/H,0.1,100);
+camera.position.set(0,0.5,7.5);camera.lookAt(0,0,0);
+
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+pmrem.dispose();
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),0.45,0.55,0.72));
+
+// Lights
+scene.add(new THREE.AmbientLight(0x1a2040,0.3));
+const kl=new THREE.DirectionalLight(0xfff5e8,2.2);kl.position.set(5,8,6);kl.castShadow=true;scene.add(kl);
+scene.add(Object.assign(new THREE.DirectionalLight(0xa0c8ff,0.55),{position:new THREE.Vector3(-5,2,3)}));
+scene.add(Object.assign(new THREE.DirectionalLight(0x4060c0,0.9),{position:new THREE.Vector3(0,-3,-6)}));
+const accentLight=new THREE.PointLight(0x60a5fa,2.2,14,1.8);accentLight.position.set(0,0,4.5);scene.add(accentLight);
+
+// Ground + Grid
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x050810,metalness:0.4,roughness:0.6}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-2.8;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(24,24,0x0a1830,0x0a1830);grid.position.y=-2.79;grid.material.transparent=true;grid.material.opacity=0.5;scene.add(grid);
+
+// Particles
+const pGeo=new THREE.BufferGeometry();
+const pPos=new Float32Array(280*3);
+for(let i=0;i<280;i++){pPos[i*3]=(Math.random()-0.5)*18;pPos[i*3+1]=(Math.random()-0.5)*10;pPos[i*3+2]=(Math.random()-0.5)*8-1;}
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+const particles=new THREE.Points(pGeo,new THREE.PointsMaterial({color:0x4488ff,size:0.025,transparent:true,opacity:0.35}));
+scene.add(particles);
+
+// Texture cache
+const texCache={};
+function getTex(type,accent='#4488ff') {
+  if(texCache[type]) return texCache[type];
+  let t;
+  if(type==='ihs') t=brushedAlumTex(512,512);
+  else if(type==='pcb') t=pcbTex(512,512);
+  else if(type==='pins') t=pinsTex(256,256);
+  else if(type==='cache') t=cacheTex(512,512);
+  else if(type==='circuit-blue') t=circuitTex(512,512,'#0e1830','rgba(60,130,255,0.22)',2);
+  else t=circuitTex(512,512,'#090c18','rgba(80,120,200,0.15)',1.5);
+  texCache[type]=t;
+  return t;
+}
+
+// ── BUILD COMPONENT ───────────────────────────────────────────────────────────
+let currentComp=0,compScene=null;
+function buildComp(idx) {
+  if(compScene){scene.remove(compScene);}
+  compScene=new THREE.Group(); scene.add(compScene);
+  const def=COMPS[idx];
+  accentLight.color.set(def.color);
+  const nameEl=document.getElementById('comp-name'),subEl=document.getElementById('comp-sub');
+  nameEl.style.color=def.color;nameEl.style.textShadow=`0 0 50px ${def.color}`;
+  nameEl.textContent=def.name;subEl.textContent=def.sub;
+  nameEl.style.opacity='0';subEl.style.opacity='0';
+  setTimeout(()=>{nameEl.style.opacity='1';subEl.style.opacity='1';},80);
+
+  setSpeech(`Jetzt schauen wir uns die <strong>${def.name}</strong> an — ${def.sub}.`, false);
+
+  // Body
+  const b=def.body;
+  const bodyMat=new THREE.MeshPhysicalMaterial({
+    color:0xc0c0c0,map:getTex(b.tex),metalness:b.metalness,roughness:b.roughness,
+    clearcoat:b.clearcoat||0.2,clearcoatRoughness:0.1,envMapIntensity:1.4,
+  });
+  const bodyMesh=new THREE.Mesh(new THREE.BoxGeometry(b.w,b.h,b.d),bodyMat);
+  bodyMesh.castShadow=true;bodyMesh.receiveShadow=true;compScene.add(bodyMesh);
+  const surfMat=new THREE.MeshStandardMaterial({color:def.color,emissive:def.color,emissiveIntensity:0.18,transparent:true,opacity:0.12});
+  const surfMesh=new THREE.Mesh(new THREE.PlaneGeometry(b.w*0.85,b.h*0.85),surfMat);
+  surfMesh.position.z=b.d/2+0.002;compScene.add(surfMesh);
+
+  // Pieces
+  const pieceGroups=[];
+  def.pieces.forEach((p,i)=>{
+    const g=new THREE.Group();compScene.add(g);
+    const mat=new THREE.MeshPhysicalMaterial({
+      map:getTex(p.tex),metalness:p.metalness,roughness:p.roughness,
+      emissive:new THREE.Color(p.em),emissiveIntensity:0,
+      clearcoat:p.metalness>0.7?1.0:0.15,clearcoatRoughness:0.08,envMapIntensity:1.2,
+    });
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(p.w,p.h,p.d),mat);mesh.castShadow=true;g.add(mesh);
+    const rimMat=new THREE.MeshBasicMaterial({color:def.color,transparent:true,opacity:0,side:THREE.BackSide});
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(p.w+0.025,p.h+0.025,p.d+0.002),rimMat));
+    // Label with description
+    const div=document.createElement('div');
+    div.className='label';div.style.setProperty('--c',def.color);
+    div.innerHTML=`${p.label}<span class="sub">${p.desc}</span>`;
+    const lbl=new CSS2DObject(div);
+    lbl.position.set(0,-p.h/2-0.25,0);g.add(lbl);
+    const springs={x:{pos:0,vel:0},y:{pos:0,vel:0},z:{pos:0,vel:0},rx:{pos:0,vel:0},ry:{pos:0,vel:0},rz:{pos:0,vel:0},sc:{pos:0,vel:0}};
+    pieceGroups.push({g,mesh,rimMat,mat,div,springs,def:p,idx:i});
+  });
+  const bodyScSp={pos:0,vel:0};
+  return{bodyMesh,surfMesh,pieceGroups,bodyScSp,def};
+}
+
+// ── PRESENTER AVATAR ──────────────────────────────────────────────────────────
+const avatarCanvas=document.getElementById('avatarCanvas');
+const actx=avatarCanvas.getContext('2d');
+let mouthOpen=0,blinkT=0,talking=false,talkTimer=0;
+
+function drawAvatar(t) {
+  const w=72,h=72;
+  actx.clearRect(0,0,w,h);
+  // background suit
+  actx.fillStyle='#1a2a4a';actx.fillRect(0,48,w,h-48);
+  // shirt/tie
+  actx.fillStyle='#fff';
+  actx.beginPath();actx.moveTo(28,50);actx.lineTo(36,70);actx.lineTo(44,50);actx.fill();
+  actx.fillStyle='#3b82f6';
+  actx.beginPath();actx.moveTo(34,52);actx.lineTo(36,68);actx.lineTo(38,52);actx.fill();
+  // neck
+  actx.fillStyle='#d4a574';actx.fillRect(30,40,12,14);
+  // head
+  actx.fillStyle='#d4a574';actx.beginPath();actx.ellipse(36,26,15,18,0,0,Math.PI*2);actx.fill();
+  // hair
+  actx.fillStyle='#2c1e10';actx.beginPath();actx.ellipse(36,13,15,10,0,0,Math.PI);actx.fill();
+  actx.fillStyle='#2c1e10';actx.beginPath();actx.ellipse(36,10,16,8,0,0,Math.PI);actx.fill();
+  // ears
+  actx.fillStyle='#c4956a';
+  actx.beginPath();actx.ellipse(21,27,3,4,0,0,Math.PI*2);actx.fill();
+  actx.beginPath();actx.ellipse(51,27,3,4,0,0,Math.PI*2);actx.fill();
+  // glasses
+  actx.strokeStyle='#4a3020';actx.lineWidth=1.2;
+  actx.strokeRect(24,22,10,7);actx.strokeRect(38,22,10,7);
+  actx.beginPath();actx.moveTo(34,25);actx.lineTo(38,25);actx.stroke();
+  // eyes
+  const blinkH=blinkT>0?0.3:1;
+  actx.fillStyle='#fff';actx.fillRect(25,23,8,6*blinkH);
+  actx.fillStyle='#fff';actx.fillRect(39,23,8,6*blinkH);
+  actx.fillStyle='#3a2a10';actx.beginPath();actx.ellipse(29,25,2.5,2.5*blinkH,0,0,Math.PI*2);actx.fill();
+  actx.fillStyle='#3a2a10';actx.beginPath();actx.ellipse(43,25,2.5,2.5*blinkH,0,0,Math.PI*2);actx.fill();
+  // highlight
+  actx.fillStyle='rgba(255,255,255,0.7)';actx.beginPath();actx.arc(30,24,1,0,Math.PI*2);actx.fill();
+  actx.fillStyle='rgba(255,255,255,0.7)';actx.beginPath();actx.arc(44,24,1,0,Math.PI*2);actx.fill();
+  // nose
+  actx.strokeStyle='#b87a4a';actx.lineWidth=0.8;
+  actx.beginPath();actx.moveTo(35,29);actx.quadraticCurveTo(37,32,35,32);actx.stroke();
+  // mouth
+  const mh=2+mouthOpen*4;
+  actx.fillStyle='#8a4030';
+  actx.beginPath();actx.ellipse(36,37,6,mh,0,0,Math.PI);actx.fill();
+  if(mouthOpen>0.3){actx.fillStyle='#e87060';actx.beginPath();actx.ellipse(36,37,4,mh*0.6,0,0,Math.PI);actx.fill();}
+}
+
+function setSpeech(html,speak=true) {
+  document.getElementById('speech-text').innerHTML=html;
+  if(speak&&window.speechSynthesis){
+    speechSynthesis.cancel();
+    const utt=new SpeechSynthesisUtterance(html.replace(/<[^>]+>/g,''));
+    utt.lang='de-DE';utt.rate=0.95;
+    const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('de'))||speechSynthesis.getVoices()[0];
+    if(v)utt.voice=v;
+    utt.onstart=()=>{talking=true;};
+    utt.onend=()=>{talking=false;mouthOpen=0;};
+    speechSynthesis.speak(utt);
+  }
+}
+speechSynthesis?.addEventListener('voiceschanged',()=>{});
+
+// ── PHASE STATE MACHINE ───────────────────────────────────────────────────────
+let phase='appear',phaseTimer=0;
+let comp=buildComp(0);
+const camYSp={pos:0.5,vel:0},camZSp={pos:7.5,vel:0};
+let camAngle=0;
+
+const dotsEl=document.getElementById('dots');
+COMPS.forEach((c,i)=>{const d=document.createElement('div');d.className='dot'+(i===0?' active':'');d.style.background=i===0?c.color:'rgba(255,255,255,0.18)';dotsEl.appendChild(d);});
+function updateDots(idx){[...dotsEl.children].forEach((d,i)=>{d.className='dot'+(i===idx?' active':'');d.style.background=i===idx?COMPS[i].color:'rgba(255,255,255,0.18)';});}
+
+const PHASE_NAMES={appear:'INITIALISIERUNG',idle:'ÜBERSICHT',exploding:'EXPLOSION',floating:'ANALYSE',reassembling:'REKOMBINATION',next:''};
+const phaseLbl=document.getElementById('phase-label');
+
+// ── ANIMATION LOOP ────────────────────────────────────────────────────────────
+const clock=new THREE.Clock();let totalTime=0;let lastSpeakPiece=-1;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05);
+  totalTime+=dt;phaseTimer+=dt;
+
+  // Avatar animation
+  blinkT=Math.max(0,blinkT-dt*8);
+  if(Math.random()<dt*0.4&&blinkT===0)blinkT=1;
+  talkTimer+=dt;
+  if(talking){mouthOpen=0.5+Math.sin(talkTimer*14)*0.5;}
+  else{mouthOpen=Math.max(0,mouthOpen-dt*5);}
+  drawAvatar(totalTime);
+
+  phaseLbl.textContent=PHASE_NAMES[phase]||'';
+  const targetY=phase==='floating'?0.2:0.5;
+  const targetZ=phase==='floating'?8.5:phase==='idle'?7.0:7.5;
+  camYSp.pos=tickSpring(camYSp,targetY,2.5,3.5,dt);
+  camZSp.pos=tickSpring(camZSp,targetZ,2.0,3.0,dt);
+  camAngle+=dt*(phase==='floating'?0.28:0.18);
+  camera.position.set(Math.sin(camAngle)*camZSp.pos*0.4,camYSp.pos,camZSp.pos*Math.cos(camAngle*0.15)*0.98);
+  camera.lookAt(0,0,0);
+
+  const bodyTarget=(phase==='appear')?1:(phase==='next')?0:1;
+  comp.bodyScSp.pos=tickSpring(comp.bodyScSp,bodyTarget,60,10,dt);
+  const bodyVisible=phase!=='exploding'&&phase!=='floating'&&phase!=='reassembling';
+  comp.bodyMesh.visible=comp.surfMesh.visible=bodyVisible;
+  comp.bodyMesh.scale.setScalar(comp.bodyScSp.pos);
+  comp.bodyMesh.rotation.y=totalTime*0.12;
+
+  const exploding=phase==='exploding'||phase==='floating';
+  const reassembling=phase==='reassembling';
+
+  comp.pieceGroups.forEach((piece,i)=>{
+    const stagger=i*0.10;
+    const tActive=Math.max(0,phaseTimer-stagger);
+    let tx=0,ty=0,tz=0,trx=0,try_=0,trz=0,tsc=0,emI=0,rimO=0;
+    if(exploding){
+      const p=tActive/(0.6+i*0.04);const e=Math.min(1,p<1?1-Math.pow(1-p,3):1);
+      tx=piece.def.tx*e;ty=piece.def.ty*e;tz=piece.def.tz*e;
+      trx=piece.def.rx;try_=piece.def.ry+totalTime*0.35*(i%2===0?1:-1);trz=piece.def.rz;
+      tsc=1.0;emI=0.22+Math.sin(totalTime*2.5+i)*0.1;rimO=0.20+Math.sin(totalTime*1.8+i*0.7)*0.10;
+    } else if(reassembling){tsc=0;}
+    const s=piece.springs;const sp={stiffness:48,damping:8};
+    s.x.pos=tickSpring(s.x,tx,sp.stiffness,sp.damping,dt);
+    s.y.pos=tickSpring(s.y,ty,sp.stiffness,sp.damping,dt);
+    s.z.pos=tickSpring(s.z,tz,sp.stiffness,sp.damping,dt);
+    s.rx.pos=tickSpring(s.rx,trx,18,6,dt);
+    s.ry.pos=tickSpring(s.ry,try_,14,5,dt);
+    s.rz.pos=tickSpring(s.rz,trz,18,6,dt);
+    s.sc.pos=tickSpring(s.sc,tsc,55,9,dt);
+    piece.g.position.set(s.x.pos,s.y.pos,s.z.pos);
+    piece.g.rotation.set(s.rx.pos,s.ry.pos,s.rz.pos);
+    piece.g.scale.setScalar(Math.max(0.001,s.sc.pos));
+    piece.mat.emissiveIntensity=emI;
+    const fpLocal=Math.abs(s.x.pos)/Math.max(0.01,Math.abs(piece.def.tx));
+    const visible=fpLocal>0.4&&exploding;
+    if(visible)piece.div.classList.add('visible');
+    else piece.div.classList.remove('visible');
+    // Speak when piece fully floats
+    if(visible&&lastSpeakPiece!==i&&fpLocal>0.85){
+      lastSpeakPiece=i;
+      const descs=DESCS[comp.def.id];
+      const d=descs?descs[piece.def.label]:'';
+      if(d)setSpeech(d,true);
+    }
+  });
+
+  if(phase==='appear'&&phaseTimer>1.6){phase='idle';phaseTimer=0;}
+  if(phase==='idle'&&phaseTimer>2.5){phase='exploding';phaseTimer=0;lastSpeakPiece=-1;}
+  if(phase==='exploding'&&phaseTimer>0.8){phase='floating';phaseTimer=0;}
+  if(phase==='floating'&&phaseTimer>6.5){phase='reassembling';phaseTimer=0;comp.pieceGroups.forEach(p=>p.div.classList.remove('visible'));}
+  if(phase==='reassembling'&&phaseTimer>1.5){phase='next';phaseTimer=0;}
+  if(phase==='next'&&phaseTimer>0.6){
+    currentComp=(currentComp+1)%COMPS.length;
+    comp=buildComp(currentComp);updateDots(currentComp);phase='appear';phaseTimer=0;
+  }
+
+  particles.rotation.y=totalTime*0.012;
+  composer.render();labelRenderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  const w=window.innerWidth,h=window.innerHeight;
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+  renderer.setSize(w,h);labelRenderer.setSize(w,h);composer.setSize(w,h);
+});
+</script>
+</body>
+</html>

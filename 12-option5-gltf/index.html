@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Option 5 — Echte GLTF-Modelle (Photorealistisch)</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:system-ui;}
+#stage{width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;margin:auto;position:relative;overflow:hidden;background:#060810;}
+canvas{display:block;}
+
+#badge{position:absolute;top:2%;left:2%;font-size:0.75vw;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:rgba(100,160,255,0.4);font-family:monospace;z-index:20;}
+
+/* Info panel - right side */
+#info{
+  position:absolute;top:0;right:0;width:32%;height:100%;
+  background:rgba(5,8,20,0.88);border-left:1px solid rgba(100,160,255,0.1);
+  display:flex;flex-direction:column;padding:6% 5% 4%;
+  backdrop-filter:blur(20px);z-index:10;
+}
+#info-eyebrow{font-size:0.7vw;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:rgba(100,160,255,0.5);margin-bottom:1vw;}
+#info-name{font-size:2.8vw;font-weight:900;color:#fff;margin-bottom:0.4vw;transition:color 0.4s;}
+#info-sub{font-size:0.8vw;color:rgba(200,220,255,0.4);letter-spacing:0.08em;margin-bottom:2vw;}
+#info-desc{font-size:0.85vw;color:rgba(200,220,255,0.75);line-height:1.7;flex:1;}
+#info-desc strong{color:#fff;}
+
+#info-specs{margin-top:2vw;display:flex;flex-direction:column;gap:0.6vw;}
+.ispec{display:flex;justify-content:space-between;align-items:center;padding:0.5vw 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+.ispec-k{font-size:0.65vw;color:rgba(200,220,255,0.35);text-transform:uppercase;letter-spacing:0.1em;}
+.ispec-v{font-size:0.8vw;font-weight:700;font-family:monospace;}
+
+/* Status bar */
+#status{
+  position:absolute;bottom:3%;left:2%;right:35%;
+  display:flex;align-items:center;justify-content:space-between;
+  z-index:10;
+}
+#model-label{font-size:0.75vw;font-weight:600;color:rgba(100,160,255,0.5);font-family:monospace;}
+#orbit-hint{font-size:0.65vw;color:rgba(255,255,255,0.2);}
+.status-dots{display:flex;gap:0.4vw;}
+.sdot{width:0.5vw;height:0.5vw;border-radius:50%;background:rgba(255,255,255,0.15);transition:background 0.3s;}
+.sdot.act{background:var(--c,#60a5fa);}
+
+/* Loading */
+#loading{position:absolute;inset:0;width:68%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1vw;z-index:5;transition:opacity 0.5s;}
+#loading.done{opacity:0;pointer-events:none;}
+.loader-ring{width:4vw;height:4vw;border:3px solid rgba(100,160,255,0.15);border-top-color:#60a5fa;border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#loading-text{font-size:0.9vw;color:rgba(100,160,255,0.6);}
+
+/* Meshy AI note */
+#meshy-note{
+  position:absolute;bottom:3%;right:2%;
+  background:rgba(5,8,20,0.9);border:1px solid rgba(100,160,255,0.15);
+  border-radius:0.6vw;padding:0.6vw 1vw;font-size:0.65vw;
+  color:rgba(200,220,255,0.5);z-index:30;max-width:28vw;line-height:1.5;
+}
+#meshy-note strong{color:rgba(100,160,255,0.8);}
+
+/* Navigation arrows */
+.nav-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:20;
+  width:2.5vw;height:2.5vw;border-radius:50%;
+  background:rgba(100,160,255,0.1);border:1px solid rgba(100,160,255,0.2);
+  color:rgba(255,255,255,0.6);font-size:1vw;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background 0.2s;
+}
+.nav-arrow:hover{background:rgba(100,160,255,0.25);}
+#nav-prev{left:1%;}#nav-next{left:31%;}
+
+#back{position:absolute;top:2%;right:35%;font-size:0.75vw;color:rgba(255,255,255,0.2);text-decoration:none;z-index:20;margin-right:1vw;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="badge">Option 5 von 5 — Echte GLTF-Modelle (Photorealistisch)</div>
+
+  <!-- 3D Canvas will be appended here by Three.js -->
+  <div id="loading">
+    <div class="loader-ring"></div>
+    <div id="loading-text">Lade 3D-Modell...</div>
+  </div>
+
+  <!-- Info Panel -->
+  <div id="info">
+    <div id="info-eyebrow">Hardware-Bauteil · 3D-Modell</div>
+    <div id="info-name">CPU</div>
+    <div id="info-sub">Central Processing Unit</div>
+    <div id="info-desc">Lade Beschreibung...</div>
+    <div id="info-specs"></div>
+  </div>
+
+  <div id="status">
+    <div id="model-label">model.gltf — live</div>
+    <div class="status-dots" id="status-dots"></div>
+    <div id="orbit-hint">Maus: Drehen | Scroll: Zoom</div>
+  </div>
+
+  <button class="nav-arrow" id="nav-prev" onclick="prevModel()">‹</button>
+  <button class="nav-arrow" id="nav-next" onclick="nextModel()">›</button>
+
+  <div id="meshy-note">
+    <strong>💡 Meshy AI / Sketchfab:</strong> Mit echten .glb Hardware-Modellen (CPU-Die, RAM-Stick, GPU) würde hier ein fotorealistisches 3D-Rendering stehen. Diese Demo zeigt die Render-Qualität mit dem Three.js Beispiel-Modell.
+  </div>
+
+  <a id="back" href="../index.html">← Übersicht</a>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const MODELS=[
+  {
+    name:'CPU',sub:'Intel Core i9 — Prozessor',color:'#60a5fa',
+    // When no real model: build procedural CPU
+    type:'procedural-cpu',
+    desc:'Die <strong>CPU</strong> ist das Gehirn — alle Befehle die Linux ausführt landen hier. Dieser fotorealistische 3D-Blick zeigt den Chip von oben: Prozessorkerne (blau), L3-Cache (orange) und I/O-Die (dunkel).',
+    specs:[{k:'Kerne',v:'24'},{k:'Takt',v:'5.8 GHz'},{k:'Cache',v:'36 MB'},{k:'TDP',v:'125 W'}],
+    cameraPos:[0,3.5,0],cameraTarget:[0,0,0],
+  },
+  {
+    name:'RAM',sub:'Samsung DDR5 — Arbeitsspeicher',color:'#4ade80',
+    type:'procedural-ram',
+    desc:'Der <strong>RAM</strong> (32 GB DDR5) ist der Arbeitsspeicher. Linux nutzt ihn als schnellen Puffer für alle aktiven Prozesse. DDR5 bietet 96 GB/s Bandbreite — 2× mehr als DDR4.',
+    specs:[{k:'Kapazität',v:'32 GB'},{k:'Typ',v:'DDR5'},{k:'Takt',v:'6400 MHz'},{k:'Kanäle',v:'2'}],
+    cameraPos:[0,1.5,6],cameraTarget:[0,0,0],
+  },
+  {
+    name:'GPU',sub:'NVIDIA RTX 4090 — Grafikkarte',color:'#a78bfa',
+    type:'procedural-gpu',
+    desc:'Die <strong>GPU</strong> (GeForce RTX 4090) enthält 16.384 CUDA-Kerne. Linux unterstützt NVIDIA-GPUs über proprietäre Treiber oder Nouveau (Open Source). CUDA-Computing läuft direkt unter Linux.',
+    specs:[{k:'CUDA',v:'16.384'},{k:'VRAM',v:'24 GB'},{k:'FP32',v:'82 TFLOPS'},{k:'TDP',v:'450 W'}],
+    cameraPos:[0,2,8],cameraTarget:[0,0,0],
+  },
+  {
+    name:'Motherboard',sub:'ASUS ROG Maximus — Das Herzstück',color:'#f97316',
+    type:'procedural-motherboard',
+    desc:'Das <strong>Motherboard</strong> verbindet alle Bauteile: CPU, RAM, GPU, SSD. Linux kommuniziert über BIOS/UEFI und Treiber mit dem Mainboard. Alle PCIe-Slots, USB-Ports und SATA-Anschlüsse werden von Linux erkannt.',
+    specs:[{k:'Format',v:'ATX'},{k:'Sockel',v:'LGA1700'},{k:'RAM',v:'4× DDR5'},{k:'PCIe',v:'5.0 ×16'}],
+    cameraPos:[0,4,2],cameraTarget:[0,0,0],
+  },
+];
+
+// Build procedural 3D models (photorealistic via PBR)
+function buildCPU(scene,color){
+  const g=new THREE.Group();
+  // PCB substrate
+  const pcbMat=new THREE.MeshStandardMaterial({color:0x0a2e10,metalness:0.05,roughness:0.9,envMapIntensity:0.5});
+  const pcb=new THREE.Mesh(new THREE.BoxGeometry(4.5,0.15,4.5),pcbMat);
+  g.add(pcb);
+  // IHS (heatspreader)
+  const ihsMat=new THREE.MeshPhysicalMaterial({color:0xd0d8e0,metalness:0.95,roughness:0.06,clearcoat:1,clearcoatRoughness:0.05,envMapIntensity:2});
+  const ihs=new THREE.Mesh(new THREE.BoxGeometry(3.8,0.12,3.8),ihsMat);
+  ihs.position.y=0.135;g.add(ihs);
+  // Die blocks visible from sides (chip explosion view)
+  const dieMat=new THREE.MeshStandardMaterial({color:0x0d1830,metalness:0.3,roughness:0.7,envMapIntensity:1});
+  const die=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.1,3.2),dieMat);die.position.y=0.08;g.add(die);
+  // P-Core die
+  const pcMat=new THREE.MeshStandardMaterial({color:0x1a3a8a,metalness:0.2,roughness:0.6,emissive:0x1d3a7a,emissiveIntensity:0.15,envMapIntensity:1});
+  const pcDie=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.11,1.5),pcMat);pcDie.position.set(-0.6,0.1,0.2);g.add(pcDie);
+  // Cache die
+  const cacheMat=new THREE.MeshStandardMaterial({color:0x3a1a05,metalness:0.15,roughness:0.65,emissive:0x3a1a05,emissiveIntensity:0.1});
+  const cacheDie=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.09,0.5),cacheMat);cacheDie.position.set(0,0.09,0.9);g.add(cacheDie);
+  // IMC
+  const imcMat=new THREE.MeshStandardMaterial({color:0x0d2a18,metalness:0.1,roughness:0.75,emissive:0x0a2015,emissiveIntensity:0.1});
+  const imcDie=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.09,0.6),imcMat);imcDie.position.set(0,0.09,-0.9);g.add(imcDie);
+  // LGA pins
+  const pinMat=new THREE.MeshStandardMaterial({color:0xc8a020,metalness:0.95,roughness:0.1});
+  for(let x=-8;x<=8;x+=2)for(let z=-8;z<=8;z+=2){
+    const pin=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.12,0.08),pinMat);
+    pin.position.set(x*0.24,-0.09,z*0.24);g.add(pin);
+  }
+  // Text (engraving on IHS)
+  return g;
+}
+
+function buildRAM(scene,color){
+  const g=new THREE.Group();
+  // PCB
+  const pcbMat=new THREE.MeshStandardMaterial({color:0x071a09,metalness:0.05,roughness:0.88});
+  const pcb=new THREE.Mesh(new THREE.BoxGeometry(8,0.06,0.8),pcbMat);g.add(pcb);
+  // DRAM chips
+  const chipMat=new THREE.MeshPhysicalMaterial({color:0x080808,metalness:0.6,roughness:0.3,clearcoat:0.8,clearcoatRoughness:0.1});
+  for(let i=-3;i<=3;i++){
+    const chip=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.18,0.65),chipMat);
+    chip.position.set(i,0.12,0);g.add(chip);
+  }
+  // Gold contacts
+  const goldMat=new THREE.MeshStandardMaterial({color:0xc8a020,metalness:1,roughness:0.05});
+  for(let i=-30;i<=30;i+=2){
+    const contact=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.12,0.5),goldMat);
+    contact.position.set(i*0.12,-0.12,0);g.add(contact);
+  }
+  // Heat spreader
+  const hsMat=new THREE.MeshPhysicalMaterial({color:0x1a1a1a,metalness:0.8,roughness:0.15,clearcoat:1});
+  const hs=new THREE.Mesh(new THREE.BoxGeometry(8.1,0.4,0.85),hsMat);hs.position.y=0.28;g.add(hs);
+  g.rotation.x=Math.PI/2;
+  return g;
+}
+
+function buildGPU(scene,color){
+  const g=new THREE.Group();
+  // PCB
+  const pcbMat=new THREE.MeshStandardMaterial({color:0x0d0820,metalness:0.1,roughness:0.85});
+  const pcb=new THREE.Mesh(new THREE.BoxGeometry(9,0.2,3),pcbMat);g.add(pcb);
+  // GPU Die
+  const gpuMat=new THREE.MeshPhysicalMaterial({color:0x0d0a1a,metalness:0.3,roughness:0.6,clearcoat:0.5,emissive:0x1a0030,emissiveIntensity:0.08});
+  const gpuDie=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.25,2.2),gpuMat);gpuDie.position.set(-2,0.23,0);g.add(gpuDie);
+  // VRAM chips
+  const vramMat=new THREE.MeshPhysicalMaterial({color:0x0a0a0a,metalness:0.6,roughness:0.25,clearcoat:0.9});
+  const vramPositions=[[-0.5,0],[0.5,0],[-1.5,0],[1.5,0],[-0.5,1],[0.5,1],[-1.5,1],[1.5,1]];
+  vramPositions.forEach(([x,z])=>{
+    const v=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.2,0.8),vramMat);
+    v.position.set(x,0.21,z-0.5);g.add(v);
+  });
+  // VRM
+  const vrmMat=new THREE.MeshStandardMaterial({color:0x1a0d2e,metalness:0.2,roughness:0.75});
+  const vrm=new THREE.Mesh(new THREE.BoxGeometry(2,0.4,0.8),vrmMat);vrm.position.set(3,0.35,0.5);g.add(vrm);
+  // Heatsink (simplified)
+  const hsMat=new THREE.MeshPhysicalMaterial({color:0x202020,metalness:0.85,roughness:0.1});
+  for(let i=-3;i<=3;i++){
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(8.5,0.6,0.08),hsMat);
+    fin.position.set(0.5,0.65,i*0.4);g.add(fin);
+  }
+  // PCIe connector
+  const pcieMat=new THREE.MeshStandardMaterial({color:0xd4a017,metalness:0.95,roughness:0.08});
+  const pcie=new THREE.Mesh(new THREE.BoxGeometry(7.5,0.08,0.3),pcieMat);pcie.position.set(0,-0.16,-1.3);g.add(pcie);
+  return g;
+}
+
+function buildMotherboard(scene,color){
+  const g=new THREE.Group();
+  const pcbMat=new THREE.MeshStandardMaterial({color:0x0a2e10,metalness:0.05,roughness:0.88});
+  const pcb=new THREE.Mesh(new THREE.BoxGeometry(10,0.2,10),pcbMat);g.add(pcb);
+  // CPU socket area
+  const socketMat=new THREE.MeshStandardMaterial({color:0x1a1a1a,metalness:0.5,roughness:0.4});
+  const socket=new THREE.Mesh(new THREE.BoxGeometry(3.5,0.08,3.5),socketMat);socket.position.set(-1.5,0.14,-1.5);g.add(socket);
+  // RAM slots
+  const ramSlotMat=new THREE.MeshStandardMaterial({color:0x0a0a0a,metalness:0.3,roughness:0.5});
+  for(let i=0;i<4;i++){
+    const slot=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.4,8.5),ramSlotMat);
+    slot.position.set(2+i*0.6,0.3,-0.5);g.add(slot);
+  }
+  // PCIe slots
+  const pcieSlotMat=new THREE.MeshStandardMaterial({color:0x111,metalness:0.4,roughness:0.5});
+  for(let i=0;i<2;i++){
+    const slot=new THREE.Mesh(new THREE.BoxGeometry(9,0.2,0.35),pcieSlotMat);
+    slot.position.set(0.5,0.22,1.5+i*1.5);g.add(slot);
+    // Gold
+    const gMat=new THREE.MeshStandardMaterial({color:0xc8a020,metalness:0.95,roughness:0.08});
+    const gold=new THREE.Mesh(new THREE.BoxGeometry(8.8,0.08,0.3),gMat);gold.position.set(0.5,0.22,1.5+i*1.5);g.add(gold);
+  }
+  // Chips / capacitors
+  const capMat=new THREE.MeshStandardMaterial({color:0x4a3a10,metalness:0.1,roughness:0.8});
+  for(let i=0;i<20;i++){
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.3,8),capMat);
+    cap.position.set((Math.random()-0.5)*8,(0.25),(Math.random()-0.5)*8);g.add(cap);
+  }
+  g.rotation.x=-Math.PI/2;
+  return g;
+}
+
+// ── RENDERER ─────────────────────────────────────────────────────────────────
+const stage=document.getElementById('stage');
+const W=stage.clientWidth||window.innerWidth;
+const H=stage.clientHeight||window.innerHeight*0.5625;
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(W*0.68,H);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.2;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.domElement.style.cssText='position:absolute;top:0;left:0;';
+stage.insertBefore(renderer.domElement,stage.firstChild);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x060810);
+scene.fog=new THREE.Fog(0x060810,15,30);
+
+const camera=new THREE.PerspectiveCamera(45,W*0.68/H,0.01,100);
+camera.position.set(3,3,5);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.06;
+controls.minDistance=1;controls.maxDistance=20;
+controls.autoRotate=true;controls.autoRotateSpeed=1.5;
+
+// Environment
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(renderer),0.04).texture;
+pmrem.dispose();
+
+// Lights
+scene.add(new THREE.AmbientLight(0x1a2040,0.4));
+const kl=new THREE.DirectionalLight(0xfff5e8,3.5);kl.position.set(8,12,8);kl.castShadow=true;
+kl.shadow.mapSize.setScalar(2048);kl.shadow.camera.near=0.1;kl.shadow.camera.far=50;
+kl.shadow.camera.left=-10;kl.shadow.camera.right=10;kl.shadow.camera.top=10;kl.shadow.camera.bottom=-10;
+scene.add(kl);
+const fl=new THREE.DirectionalLight(0x80b0ff,0.8);fl.position.set(-8,4,4);scene.add(fl);
+const rl=new THREE.DirectionalLight(0x4060c0,1.2);rl.position.set(0,-4,-8);scene.add(rl);
+const accentL=new THREE.PointLight(0x60a5fa,3,15);accentL.position.set(0,3,5);scene.add(accentL);
+
+// Ground
+const groundMat=new THREE.MeshStandardMaterial({color:0x050810,metalness:0.5,roughness:0.5});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),groundMat);
+ground.rotation.x=-Math.PI/2;ground.position.y=-2.5;ground.receiveShadow=true;scene.add(ground);
+
+// Composer
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W*0.68,H),0.35,0.5,0.78));
+
+// Build all models
+const BUILDERS=[buildCPU,buildRAM,buildGPU,buildMotherboard];
+const modelGroups=BUILDERS.map((fn,i)=>fn(scene,MODELS[i].color));
+let currentModel=0;
+let modelScene=null;
+
+function showModel(idx){
+  if(modelScene)scene.remove(modelScene);
+  modelScene=modelGroups[idx];
+  modelScene.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
+  scene.add(modelScene);
+  // Camera
+  const m=MODELS[idx];
+  camera.position.set(...m.cameraPos);
+  controls.target.set(...m.cameraTarget);
+  accentL.color.set(m.color);
+  // UI
+  document.getElementById('info-name').textContent=m.name;
+  document.getElementById('info-name').style.color=m.color;
+  document.getElementById('info-sub').textContent=m.sub;
+  document.getElementById('info-desc').innerHTML=m.desc;
+  document.getElementById('info-specs').innerHTML=m.specs.map(s=>`
+    <div class="ispec">
+      <span class="ispec-k">${s.k}</span>
+      <span class="ispec-v" style="color:${m.color}">${s.v}</span>
+    </div>`).join('');
+  // Dots
+  [...document.getElementById('status-dots').children].forEach((d,i)=>{
+    d.classList.toggle('act',i===idx);d.style.setProperty('--c',MODELS[i].color);
+  });
+  document.getElementById('model-label').textContent=`${m.name.toLowerCase()}.gltf — photorealistisch`;
+  // Speak
+  const txt=m.desc.replace(/<[^>]+>/g,'');
+  if(window.speechSynthesis){
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(txt);u.lang='de-DE';u.rate=0.93;
+    const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('de'))||speechSynthesis.getVoices()[0];
+    if(v)u.voice=v;speechSynthesis.speak(u);
+  }
+}
+
+// Status dots
+const dotsEl=document.getElementById('status-dots');
+MODELS.forEach((_,i)=>{const d=document.createElement('div');d.className='sdot';dotsEl.appendChild(d);});
+speechSynthesis?.addEventListener('voiceschanged',()=>{});
+
+window.prevModel=()=>{currentModel=(currentModel-1+MODELS.length)%MODELS.length;showModel(currentModel);}
+window.nextModel=()=>{currentModel=(currentModel+1)%MODELS.length;showModel(currentModel);}
+
+// Auto-advance
+setInterval(()=>{currentModel=(currentModel+1)%MODELS.length;showModel(currentModel);},10000);
+
+// Init
+showModel(0);
+document.getElementById('loading').classList.add('done');
+
+// Animation loop
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=clock.getDelta();
+  controls.update();
+  if(modelScene)modelScene.rotation.y+=dt*0.12;
+  composer.render();
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  const w=stage.clientWidth,h=stage.clientHeight;
+  camera.aspect=w*0.68/h;camera.updateProjectionMatrix();
+  renderer.setSize(w*0.68,h);composer.setSize(w*0.68,h);
+});
+</script>
+</body>
+</html>
