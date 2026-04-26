@@ -480,6 +480,51 @@ footer {
 
 <hr class="divider">
 
+<p class="section-label">Remotion-Compositions — im Studio anschauen</p>
+<div style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+  <p style="color: var(--muted); font-size: 14px; margin-bottom: 16px; line-height: 1.6;">
+    Diese Videos werden mit <strong style="color: var(--text);">Remotion</strong> generiert (React-Code → Video).
+    Zum Anschauen muss das Studio lokal laufen:
+  </p>
+  <pre style="background: #050810; border: 1px solid var(--border); border-radius: 6px; padding: 14px; font-size: 13px; color: #6ee7b7; overflow-x: auto; margin-bottom: 18px;">cd remotion-workshop-videos
+npm install
+npm run studio  →  <a href="http://localhost:3001/" style="color: #60a5fa; text-decoration: none;">http://localhost:3001/</a></pre>
+  <p style="color: var(--muted); font-size: 13px; margin-bottom: 18px;">Vorschau-Bilder unten — vollständig animiert nur im Studio sichtbar:</p>
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+    <div style="background: #050810; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;">
+      <img src="./screenshots/Option1-Lifestyle.png" style="width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover;" alt="Option 1"/>
+      <div style="padding: 12px 14px;"><strong style="color: var(--c1);">Option1-Lifestyle</strong><br/><span style="color: var(--muted); font-size: 12px;">Foto-Hintergrund + Speaker-Avatar</span></div>
+    </div>
+    <div style="background: #050810; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;">
+      <img src="./screenshots/Option3-SplitScreen.png" style="width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover;" alt="Option 3"/>
+      <div style="padding: 12px 14px;"><strong style="color: var(--c2);">Option3-SplitScreen</strong><br/><span style="color: var(--muted); font-size: 12px;">Avatar links / Content rechts</span></div>
+    </div>
+    <div style="background: #050810; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;">
+      <img src="./screenshots/Option4-Dokumentar.png" style="width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover;" alt="Option 4"/>
+      <div style="padding: 12px 14px;"><strong style="color: var(--c3);">Option4-Dokumentar</strong><br/><span style="color: var(--muted); font-size: 12px;">Vollbild-Foto + Ken Burns (Netflix)</span></div>
+    </div>
+    <div style="background: #050810; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;">
+      <img src="./screenshots/Option5-Terminal.png" style="width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover;" alt="Option 5"/>
+      <div style="padding: 12px 14px;"><strong style="color: var(--c5);">Option5-Terminal</strong><br/><span style="color: var(--muted); font-size: 12px;">Matrix Code Rain + Typewriter</span></div>
+    </div>
+    <div style="background: #050810; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;">
+      <img src="./screenshots/LinuxLektion01-V2.png" style="width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover;" alt="V2"/>
+      <div style="padding: 12px 14px;"><strong style="color: var(--c4);">LinuxLektion01-V2</strong><br/><span style="color: var(--muted); font-size: 12px;">Komplette 51-Sek Lektion</span></div>
+    </div>
+    <div style="background: #050810; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; aspect-ratio: 16/9;">
+      <div style="text-align: center; padding: 20px;">
+        <strong style="color: var(--c4);">Option2-Cinematic3D</strong><br/>
+        <span style="color: var(--muted); font-size: 12px;">3D Hardware mit @remotion/three<br/><em style="color: #ef4444;">Screenshot-Render fehlgeschlagen</em></span>
+      </div>
+    </div>
+  </div>
+  <p style="color: var(--muted); font-size: 12px; margin-top: 16px; text-align: center;">
+    → Für Video-Vorschau: <a href="http://localhost:3001/" target="_blank" style="color: #60a5fa;">Studio öffnen</a>
+  </p>
+</div>
+
+<hr class="divider">
+
 <p class="section-label">Ältere Experimente — 01–07</p>
 <div class="legacy-grid">
   <a class="legacy-card" href="./01-linux-was-ist-linux/">
@@ -510,14 +555,10 @@ footer {
     <span><span class="num">07</span>CPU Real Architecture (SVG)</span>
     <span>&rarr;</span>
   </a>
-  <a class="legacy-card" href="./remotion-workshop-videos/">
-    <span><span class="num">R</span>Remotion — MP4 Generator</span>
-    <span>&rarr;</span>
-  </a>
 </div>
 
 <footer>
-  OpenLearn Video Experiments &nbsp;&middot;&nbsp; Linux Lektion 1 &nbsp;&middot;&nbsp; Port 8090
+  OpenLearn workshop-video-engine &nbsp;&middot;&nbsp; Linux Lektion 1
 </footer>
 
 </body>
