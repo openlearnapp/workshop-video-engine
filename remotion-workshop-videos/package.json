@@ -1,0 +1,25 @@
+{
+  "name": "remotion-workshop-videos",
+  "version": "1.0.0",
+  "description": "OpenLearn educational video generation",
+  "main": "index.js",
+  "scripts": {
+    "studio": "npx remotion studio",
+    "render": "npx remotion render LinuxLektion01 out/linux-lektion-01.mp4",
+    "render:preview": "npx remotion render LinuxLektion01 out/linux-lektion-01.mp4 --frames=0-300",
+    "audio": "bash audio/generate-audio.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@remotion/bundler": "^4.0.451",
+    "@remotion/cli": "^4.0.451",
+    "@remotion/three": "4.0.451",
+    "@remotion/transitions": "4.0.451",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "remotion": "^4.0.451"
+  }
+}
