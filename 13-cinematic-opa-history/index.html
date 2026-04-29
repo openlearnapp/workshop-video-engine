@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Probe 04 — Cinematic Opa (GSAP, Kamera, lebendig)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #e6edf3;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  h1 { font-size: 16px; color: #93c5fd; font-weight: 500; }
+  .subtitle-top { font-size: 11px; color: #6b7280; margin-bottom: 16px; }
+
+  /* ── Cinema Stage ── */
+  .stage {
+    width: min(1200px, 96vw);
+    aspect-ratio: 16/9;
+    position: relative;
+    background: #000;
+    overflow: hidden;
+    border-radius: 14px;
+    box-shadow: 0 30px 100px rgba(0,0,0,.95);
+  }
+
+  /* Camera = der bewegliche Inhalt */
+  .camera {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+
+  /* Letterbox + Vignette + Grain (immer oben) */
+  .letterbox { position: absolute; left: 0; right: 0; height: 60px; background: #000; z-index: 90; pointer-events: none; }
+  .letterbox.top { top: 0; } .letterbox.bottom { bottom: 0; }
+  .vignette {
+    position: absolute; inset: 0; z-index: 80; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 25%, rgba(0,0,0,.85) 100%);
+  }
+  .lens-flare {
+    position: absolute; inset: 0; z-index: 85; pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgba(255,200,100,.06) 50%, transparent 60%);
+    animation: flare 8s ease-in-out infinite alternate;
+  }
+  @keyframes flare { from { transform: translateX(-30%); } to { transform: translateX(30%); } }
+  .grain {
+    position: absolute; inset: 0; z-index: 75; opacity: .14; pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='2.7' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23g)' opacity='.55'/></svg>");
+    animation: grainAnim .12s steps(8) infinite;
+  }
+  @keyframes grainAnim { 0%,100%{transform:translate(0,0)} 25%{transform:translate(-3px,2px)} 50%{transform:translate(2px,-2px)} 75%{transform:translate(-2px,3px)} }
+
+  /* ── Scenes ── */
+  .scene { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; }
+  .scene.active { opacity: 1; }
+
+  /* SCENE 1 — Wohnzimmer (Opa erzählt) */
+  .scene-living {
+    background: linear-gradient(180deg, #2d1b0c 0%, #4a2f1a 40%, #1a0f08 100%);
+  }
+  .fireglow {
+    position: absolute; bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 70%; height: 70%;
+    background: radial-gradient(ellipse at center bottom, rgba(251,146,60,.22) 0%, transparent 55%);
+    animation: glow 3s ease-in-out infinite alternate;
+  }
+  @keyframes glow { from { opacity: .7; } to { opacity: 1; } }
+
+  /* SCENE 2 — Word "Geschichte" + floating timeline */
+  .scene-word {
+    background: linear-gradient(180deg, #0a1428 0%, #1a2548 60%, #050a18 100%);
+  }
+  .word-geschichte {
+    position: absolute;
+    top: 30%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-size: clamp(50px, 8vw, 110px);
+    font-weight: 900;
+    background: linear-gradient(135deg, #fbbf24, #f97316);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -2px;
+    text-shadow: 0 4px 30px rgba(251,191,36,.4);
+  }
+  .floating-icons {
+    position: absolute; inset: 0;
+  }
+  .floating-icon {
+    position: absolute;
+    opacity: 0;
+    width: 60px; height: 60px;
+  }
+
+  /* SCENE 3 — 4 elements: leben/bauen/kämpfen/denken */
+  .scene-aspects {
+    background: linear-gradient(180deg, #1a0f1f 0%, #2d1a3a 50%, #0a050d 100%);
+  }
+  .aspect-card {
+    position: absolute;
+    width: 180px; height: 220px;
+    background: rgba(255,255,255,.05);
+    border: 2px solid rgba(255,255,255,.15);
+    border-radius: 16px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    transform: translateY(50px) scale(.7);
+  }
+  .aspect-icon { width: 80px; height: 80px; margin-bottom: 12px; }
+  .aspect-label { color: white; font-size: 18px; font-weight: 700; text-align: center; }
+  .aspect-desc { color: rgba(255,255,255,.6); font-size: 11px; text-align: center; margin-top: 6px; }
+
+  /* SCENE 4 — 3 ways: writing, objects, oral */
+  .scene-ways {
+    background: linear-gradient(180deg, #0d1f1a 0%, #1f3a2d 50%, #050d0a 100%);
+  }
+  .way-block {
+    position: absolute;
+    opacity: 0;
+    width: 240px;
+  }
+  .way-num {
+    width: 50px; height: 50px;
+    background: #fbbf24;
+    color: #1a0f08;
+    font-size: 28px; font-weight: 900;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+  }
+  .way-illustration { width: 200px; height: 140px; margin-bottom: 10px; }
+  .way-title { color: white; font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .way-desc { color: rgba(255,255,255,.65); font-size: 12px; line-height: 1.4; }
+
+  /* SCENE 5 — Wer du bist (Spiegel + Tilda) */
+  .scene-mirror {
+    background: linear-gradient(180deg, #1a0a0a 0%, #2d1a1a 50%, #0a0505 100%);
+  }
+  .mirror {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    width: 280px; height: 360px;
+    border: 8px solid #fbbf24;
+    border-radius: 50% 50% 8px 8px;
+    background: radial-gradient(circle at 40% 30%, #fef3c7 0%, #d4af37 30%, #1a0f08 90%);
+    box-shadow: 0 0 60px rgba(251,191,36,.4), inset 0 0 80px rgba(0,0,0,.5);
+  }
+  .reflection-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: #1a0f08;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    opacity: 0;
+    text-shadow: 0 1px 2px rgba(255,255,255,.5);
+  }
+
+  /* SCENE 6 — Übergang Germanen */
+  .scene-germanen {
+    background: linear-gradient(180deg, #0a1419 0%, #0c1f1a 50%, #000 100%);
+  }
+  .scene-germanen .moon {
+    position: absolute;
+    top: 15%; right: 25%;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fef3c7 0%, #d4af37 50%, transparent 80%);
+    box-shadow: 0 0 50px rgba(254,243,199,.4);
+    opacity: 0;
+  }
+  .scene-germanen .trees {
+    position: absolute; bottom: 15%; left: 0; right: 0;
+  }
+  .warrior {
+    position: absolute;
+    bottom: 25%; left: 30%;
+    width: 80px;
+    opacity: 0;
+  }
+
+  /* ── Characters layer ── */
+  .characters {
+    position: absolute; inset: 60px 0 60px 0;
+    display: flex; align-items: flex-end;
+    justify-content: space-around; padding: 0 12% 30px;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .opa-char, .tilda-char {
+    transition: filter .3s, transform .3s;
+  }
+  .opa-char {
+    width: 200px;
+    transform-origin: 50% 100%;
+  }
+  .tilda-char {
+    width: 150px;
+    transform-origin: 50% 100%;
+  }
+  .opa-char.speaking { filter: drop-shadow(0 0 30px rgba(251,191,36,.6)); }
+  .tilda-char.speaking { filter: drop-shadow(0 0 30px rgba(96,165,250,.6)); }
+
+  /* Hand gesture — animated */
+  .opa-hand-up { transform-origin: 70% 90%; }
+
+  /* ── Subtitles ── */
+  .subtitles {
+    position: absolute; bottom: 90px; left: 50%;
+    transform: translateX(-50%);
+    width: 85%; text-align: center;
+    color: #fff; font-size: 22px; font-weight: 500;
+    text-shadow: 0 2px 12px rgba(0,0,0,.95);
+    z-index: 95; min-height: 60px; line-height: 1.4;
+    transition: opacity .3s;
+  }
+  .speaker-tag {
+    display: inline-block;
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    margin-right: 10px; vertical-align: middle;
+    font-weight: 600; letter-spacing: 0.5px;
+  }
+  .tag-tilda { background: #2563eb; color: white; }
+  .tag-opa   { background: #b45309; color: white; }
+
+  /* ── Player controls ── */
+  .controls { margin-top: 18px; display: flex; gap: 12px; }
+  button {
+    background: #2563eb; color: white; border: none;
+    padding: 12px 28px; font-size: 14px; font-weight: 500;
+    border-radius: 8px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #1d4ed8; }
+  button:disabled { background: #4b5563; cursor: not-allowed; }
+  .info { color: #6b7280; font-size: 11px; margin-top: 10px; text-align: center; max-width: 700px; }
+</style>
+</head>
+<body>
+
+<h1>Probe 04 — Cinematic Opa (GSAP-Animation)</h1>
+<div class="subtitle-top">Versuch Kurzgesagt-Niveau visuell — Kamera bewegt, Konzepte fliegen rein, Charaktere gestikulieren. Audio = Probe-03.</div>
+
+<div class="stage" id="stage">
+  <div class="camera" id="camera">
+
+    <!-- ─── SCENE 1: Wohnzimmer (Opa+Tilda) ─── -->
+    <div class="scene scene-living active" data-scene="living">
+      <div class="fireglow"></div>
+    </div>
+
+    <!-- ─── SCENE 2: "GESCHICHTE" Wort + Timeline ─── -->
+    <div class="scene scene-word" data-scene="word">
+      <div class="word-geschichte" id="wordGeschichte">GESCHICHTE</div>
+      <div class="floating-icons" id="floatIcons"></div>
+    </div>
+
+    <!-- ─── SCENE 3: 4 Aspekte ─── -->
+    <div class="scene scene-aspects" data-scene="aspects">
+      <div class="aspect-card" id="card-leben" style="left: 8%; top: 25%;">
+        <svg class="aspect-icon" viewBox="0 0 80 80">
+          <circle cx="40" cy="25" r="14" fill="#fde9d3"/>
+          <path d="M 20 70 Q 40 45 60 70" fill="#fde9d3"/>
+          <path d="M 25 60 L 55 60 L 50 75 L 30 75 Z" fill="#92400e"/>
+        </svg>
+        <div class="aspect-label">Wer hat gelebt</div>
+        <div class="aspect-desc">Menschen mit Namen + Gesicht</div>
+      </div>
+      <div class="aspect-card" id="card-bauen" style="left: 31%; top: 25%;">
+        <svg class="aspect-icon" viewBox="0 0 80 80">
+          <rect x="15" y="35" width="50" height="35" fill="#9ca3af"/>
+          <polygon points="10,35 40,15 70,35" fill="#7f1d1d"/>
+          <rect x="35" y="50" width="10" height="20" fill="#451a03"/>
+          <rect x="22" y="42" width="8" height="8" fill="#fef3c7"/>
+          <rect x="50" y="42" width="8" height="8" fill="#fef3c7"/>
+        </svg>
+        <div class="aspect-label">Was gebaut</div>
+        <div class="aspect-desc">Häuser, Burgen, Städte</div>
+      </div>
+      <div class="aspect-card" id="card-kaempfen" style="left: 54%; top: 25%;">
+        <svg class="aspect-icon" viewBox="0 0 80 80">
+          <line x1="20" y1="60" x2="60" y2="20" stroke="#94a3b8" stroke-width="6"/>
+          <rect x="55" y="15" width="14" height="14" fill="#fbbf24" transform="rotate(45 62 22)"/>
+          <line x1="60" y1="20" x2="20" y2="60" stroke="#fbbf24" stroke-width="2"/>
+          <circle cx="20" cy="60" r="6" fill="#92400e"/>
+        </svg>
+        <div class="aspect-label">Gegen wen gekämpft</div>
+        <div class="aspect-desc">Kriege, Friedensschlüsse</div>
+      </div>
+      <div class="aspect-card" id="card-denken" style="left: 77%; top: 25%;">
+        <svg class="aspect-icon" viewBox="0 0 80 80">
+          <circle cx="40" cy="35" r="20" fill="#fbbf24"/>
+          <path d="M 35 25 Q 40 20 45 25 M 30 35 L 50 35 M 35 45 Q 40 50 45 45" stroke="#1a0f08" stroke-width="2" fill="none"/>
+          <circle cx="35" cy="60" r="3" fill="#fbbf24"/>
+          <circle cx="40" cy="68" r="2" fill="#fbbf24"/>
+          <circle cx="44" cy="74" r="1.5" fill="#fbbf24"/>
+        </svg>
+        <div class="aspect-label">Was gedacht</div>
+        <div class="aspect-desc">Ideen, Religion, Wissenschaft</div>
+      </div>
+    </div>
+
+    <!-- ─── SCENE 4: 3 Wege wie wir es wissen ─── -->
+    <div class="scene scene-ways" data-scene="ways">
+      <div class="way-block" id="way-1" style="left: 5%; top: 25%;">
+        <div class="way-num">1</div>
+        <svg class="way-illustration" viewBox="0 0 200 140">
+          <rect x="40" y="20" width="120" height="100" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+          <line x1="55" y1="40" x2="145" y2="40" stroke="#1a0f08" stroke-width="1"/>
+          <line x1="55" y1="55" x2="135" y2="55" stroke="#1a0f08" stroke-width="1"/>
+          <line x1="55" y1="70" x2="145" y2="70" stroke="#1a0f08" stroke-width="1"/>
+          <line x1="55" y1="85" x2="125" y2="85" stroke="#1a0f08" stroke-width="1"/>
+          <line x1="55" y1="100" x2="140" y2="100" stroke="#1a0f08" stroke-width="1"/>
+          <path d="M 158 18 L 168 8 L 175 22 L 162 28 Z" fill="#451a03"/>
+        </svg>
+        <div class="way-title">Aufgeschrieben</div>
+        <div class="way-desc">Bücher, Briefe, Urkunden, Tagebücher</div>
+      </div>
+      <div class="way-block" id="way-2" style="left: 38%; top: 25%;">
+        <div class="way-num">2</div>
+        <svg class="way-illustration" viewBox="0 0 200 140">
+          <circle cx="50" cy="60" r="22" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>
+          <text x="50" y="68" text-anchor="middle" fill="#1a0f08" font-size="20" font-weight="900">€</text>
+          <ellipse cx="110" cy="80" rx="20" ry="10" fill="#fde9d3" stroke="#7c2d12" stroke-width="1"/>
+          <ellipse cx="110" cy="65" rx="12" ry="20" fill="#fde9d3" stroke="#7c2d12" stroke-width="1"/>
+          <rect x="145" y="40" width="40" height="60" fill="#9ca3af" stroke="#1a0f08" stroke-width="1"/>
+          <rect x="148" y="50" width="6" height="8" fill="#1a0f08"/>
+          <rect x="158" y="50" width="6" height="8" fill="#1a0f08"/>
+          <rect x="168" y="50" width="6" height="8" fill="#1a0f08"/>
+          <rect x="148" y="70" width="6" height="8" fill="#1a0f08"/>
+          <rect x="158" y="70" width="6" height="8" fill="#1a0f08"/>
+        </svg>
+        <div class="way-title">Hinterlassen</div>
+        <div class="way-desc">Münzen, Knochen, Ruinen, ganze Städte</div>
+      </div>
+      <div class="way-block" id="way-3" style="left: 71%; top: 25%;">
+        <div class="way-num">3</div>
+        <svg class="way-illustration" viewBox="0 0 200 140">
+          <!-- Großvater -->
+          <circle cx="40" cy="50" r="18" fill="#fde9d3"/>
+          <ellipse cx="40" cy="40" rx="16" ry="10" fill="#9ca3af"/>
+          <rect x="30" y="65" width="20" height="35" rx="3" fill="#92400e"/>
+          <!-- Pfeil -->
+          <path d="M 60 70 L 80 70 L 75 65 M 80 70 L 75 75" stroke="#fbbf24" stroke-width="3" fill="none"/>
+          <!-- Vater -->
+          <circle cx="100" cy="55" r="14" fill="#fde9d3"/>
+          <ellipse cx="100" cy="48" rx="12" ry="6" fill="#7c2d12"/>
+          <rect x="92" y="68" width="16" height="30" rx="3" fill="#1f2937"/>
+          <!-- Pfeil -->
+          <path d="M 117 75 L 137 75 L 132 70 M 137 75 L 132 80" stroke="#fbbf24" stroke-width="3" fill="none"/>
+          <!-- Enkel/Kind -->
+          <circle cx="160" cy="60" r="12" fill="#fde9d3"/>
+          <path d="M 152 56 Q 160 50 168 56 Q 168 64 152 64 Z" fill="#6b3a1a"/>
+          <rect x="152" y="72" width="16" height="26" rx="3" fill="#dc2626"/>
+        </svg>
+        <div class="way-title">Erzählt</div>
+        <div class="way-desc">Großvater zu Vater zu Sohn — wie jetzt</div>
+      </div>
+    </div>
+
+    <!-- ─── SCENE 5: Spiegel ─── -->
+    <div class="scene scene-mirror" data-scene="mirror">
+      <div class="mirror" id="mirror">
+        <div class="reflection-text" id="reflectionText">Wer du bist</div>
+      </div>
+    </div>
+
+    <!-- ─── SCENE 6: Germanen-Wald ─── -->
+    <div class="scene scene-germanen" data-scene="germanen">
+      <div class="moon" id="moon"></div>
+      <svg class="trees" viewBox="0 0 1200 200" preserveAspectRatio="none">
+        <g fill="#0a1410">
+          <polygon points="0,200 80,80 160,140 240,40 320,120 400,60 480,140 560,30 640,120 720,60 800,140 880,30 960,110 1040,60 1120,140 1200,80 1200,200"/>
+        </g>
+      </svg>
+      <svg class="warrior" id="warrior" viewBox="0 0 80 140">
+        <ellipse cx="40" cy="125" rx="22" ry="6" fill="rgba(0,0,0,.4)"/>
+        <rect x="32" y="60" width="16" height="55" fill="#451a03"/>
+        <rect x="28" y="50" width="24" height="20" rx="2" fill="#7c2d12"/>
+        <circle cx="40" cy="35" r="14" fill="#fde9d3"/>
+        <path d="M 26 30 Q 40 12 54 30 L 54 38 Q 40 28 26 38 Z" fill="#7c2d12"/>
+        <rect x="30" y="34" width="20" height="2" fill="#1a0f08"/>
+        <rect x="58" y="50" width="3" height="60" fill="#94a3b8"/>
+        <polygon points="56,50 64,50 60,40" fill="#94a3b8"/>
+      </svg>
+    </div>
+
+    <!-- Characters (always rendered, fade per scene) -->
+    <div class="characters" id="characters">
+      <!-- OPA -->
+      <svg class="opa-char" id="opa" viewBox="0 0 160 260">
+        <!-- Schatten am Boden -->
+        <ellipse cx="80" cy="252" rx="50" ry="6" fill="rgba(0,0,0,.3)"/>
+        <!-- Beine -->
+        <rect x="58" y="200" width="18" height="50" fill="#374151"/>
+        <rect x="84" y="200" width="18" height="50" fill="#374151"/>
+        <!-- Schuhe -->
+        <ellipse cx="67" cy="252" rx="14" ry="5" fill="#1f2937"/>
+        <ellipse cx="93" cy="252" rx="14" ry="5" fill="#1f2937"/>
+        <!-- Körper (Strickjacke) -->
+        <path d="M 45 130 Q 80 120 115 130 L 118 205 L 42 205 Z" fill="#92400e"/>
+        <!-- Strick-Linien -->
+        <line x1="50" y1="150" x2="110" y2="150" stroke="#7c2d12" stroke-width=".5"/>
+        <line x1="50" y1="170" x2="110" y2="170" stroke="#7c2d12" stroke-width=".5"/>
+        <line x1="50" y1="190" x2="110" y2="190" stroke="#7c2d12" stroke-width=".5"/>
+        <!-- Hemd-Kragen -->
+        <polygon points="65,128 80,140 95,128" fill="#fef3c7"/>
+        <!-- Hals -->
+        <rect x="72" y="115" width="16" height="20" fill="#fde9d3"/>
+        <!-- Kopf -->
+        <ellipse cx="80" cy="85" rx="36" ry="38" fill="#fde9d3"/>
+        <!-- Falten -->
+        <path d="M 50 80 Q 55 78 60 80" stroke="#a8856b" stroke-width="1" fill="none"/>
+        <path d="M 100 80 Q 105 78 110 80" stroke="#a8856b" stroke-width="1" fill="none"/>
+        <path d="M 65 105 Q 70 108 75 105" stroke="#c9a585" stroke-width=".8" fill="none"/>
+        <path d="M 85 105 Q 90 108 95 105" stroke="#c9a585" stroke-width=".8" fill="none"/>
+        <!-- Augenbrauen (grau) -->
+        <path d="M 56 75 Q 64 70 70 76" stroke="#9ca3af" stroke-width="2.5" fill="none"/>
+        <path d="M 90 76 Q 96 70 104 75" stroke="#9ca3af" stroke-width="2.5" fill="none"/>
+        <!-- Brille -->
+        <circle cx="62" cy="85" r="11" fill="rgba(255,255,255,.1)" stroke="#1f2937" stroke-width="2.5"/>
+        <circle cx="98" cy="85" r="11" fill="rgba(255,255,255,.1)" stroke="#1f2937" stroke-width="2.5"/>
+        <line x1="73" y1="85" x2="87" y2="85" stroke="#1f2937" stroke-width="2"/>
+        <!-- Augen -->
+        <circle cx="62" cy="85" r="2.5" fill="#1f2937" id="opa-eye-l"/>
+        <circle cx="98" cy="85" r="2.5" fill="#1f2937" id="opa-eye-r"/>
+        <!-- Wangen -->
+        <circle cx="50" cy="98" r="6" fill="#fca5a5" opacity=".4"/>
+        <circle cx="110" cy="98" r="6" fill="#fca5a5" opacity=".4"/>
+        <!-- Lächel-Falten an Augen -->
+        <path d="M 45 90 L 50 88 M 45 93 L 49 92" stroke="#a8856b" stroke-width=".8"/>
+        <path d="M 115 90 L 110 88 M 115 93 L 111 92" stroke="#a8856b" stroke-width=".8"/>
+        <!-- Mund -->
+        <path id="opa-mouth" d="M 65 108 Q 80 115 95 108" stroke="#7f1d1d" stroke-width="2.5" fill="none"/>
+        <!-- Bart-Stoppeln -->
+        <path d="M 60 110 Q 80 122 100 110" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="1.5,2.5" opacity=".7"/>
+        <!-- Graue Haare -->
+        <path d="M 44 65 Q 80 35 116 65 Q 116 78 100 70 Q 80 50 60 70 Q 44 78 44 65 Z" fill="#9ca3af"/>
+        <path d="M 50 60 Q 60 55 70 62" stroke="#6b7280" stroke-width=".8" fill="none"/>
+        <path d="M 90 62 Q 100 55 110 60" stroke="#6b7280" stroke-width=".8" fill="none"/>
+        <!-- Linker Arm + Hand (zur Brust) -->
+        <path d="M 42 130 Q 32 165 38 195" stroke="#92400e" stroke-width="14" fill="none" stroke-linecap="round"/>
+        <circle cx="38" cy="198" r="8" fill="#fde9d3"/>
+        <!-- Rechter Arm + Hand (gestikulierend, animatable) -->
+        <g class="opa-hand-up" id="opaArm" style="transform-origin: 115px 135px;">
+          <path d="M 115 130 Q 125 150 130 175" stroke="#92400e" stroke-width="14" fill="none" stroke-linecap="round"/>
+          <circle cx="130" cy="178" r="8" fill="#fde9d3"/>
+          <!-- Buch/Mappe in der Hand -->
+          <rect x="125" y="170" width="18" height="22" rx="2" fill="#7c2d12" stroke="#451a03" stroke-width="1"/>
+          <line x1="128" y1="178" x2="140" y2="178" stroke="#fbbf24" stroke-width=".5"/>
+          <line x1="128" y1="183" x2="140" y2="183" stroke="#fbbf24" stroke-width=".5"/>
+        </g>
+      </svg>
+
+      <!-- TILDA -->
+      <svg class="tilda-char" id="tilda" viewBox="0 0 130 200">
+        <ellipse cx="65" cy="195" rx="35" ry="4" fill="rgba(0,0,0,.3)"/>
+        <ellipse cx="32" cy="55" rx="10" ry="22" fill="#6b3a1a"/>
+        <circle cx="32" cy="78" r="6" fill="#dc2626"/>
+        <ellipse cx="98" cy="55" rx="10" ry="22" fill="#6b3a1a"/>
+        <circle cx="98" cy="78" r="6" fill="#dc2626"/>
+        <rect x="40" y="100" width="50" height="80" rx="8" fill="#2563eb"/>
+        <rect x="48" y="80" width="6" height="25" fill="#2563eb"/>
+        <rect x="76" y="80" width="6" height="25" fill="#2563eb"/>
+        <rect x="42" y="80" width="46" height="25" rx="4" fill="#fbbf24"/>
+        <circle cx="65" cy="55" r="32" fill="#fde9d3"/>
+        <path d="M 35 45 Q 65 18 95 45 L 95 55 Q 65 35 35 55 Z" fill="#6b3a1a"/>
+        <circle cx="55" cy="55" r="3.5" fill="#1f2937" id="tilda-eye-l"/>
+        <circle cx="75" cy="55" r="3.5" fill="#1f2937" id="tilda-eye-r"/>
+        <ellipse id="tilda-mouth" cx="65" cy="68" rx="4" ry="2" fill="#7f1d1d"/>
+        <circle cx="48" cy="65" r="3" fill="#fca5a5" opacity=".6"/>
+        <circle cx="82" cy="65" r="3" fill="#fca5a5" opacity=".6"/>
+        <rect x="48" y="180" width="12" height="20" fill="#1e3a8a"/>
+        <rect x="70" y="180" width="12" height="20" fill="#1e3a8a"/>
+      </svg>
+    </div>
+
+  </div><!-- /camera -->
+
+  <div class="subtitles" id="subtitles"></div>
+  <div class="grain"></div>
+  <div class="lens-flare"></div>
+  <div class="vignette"></div>
+  <div class="letterbox top"></div>
+  <div class="letterbox bottom"></div>
+</div>
+
+<div class="controls">
+  <button id="playBtn" onclick="playProbe()">▶ Probe abspielen (~80 Sek)</button>
+  <button id="resetBtn" onclick="resetProbe()" disabled>↺ Neustart</button>
+</div>
+
+<div class="info">
+  Audio = Probe-03 (Edge TTS Opa+Tilda). Visuell mit GSAP: Kamera bewegt, Konzepte fliegen rein, Charaktere gestikulieren, Szenen wechseln.
+</div>
+
+<audio id="audio" src="./mix/INTRO-WAS-IST-GESCHICHTE-V2.mp3" preload="auto"></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+  const audio  = document.getElementById('audio');
+  const camera = document.getElementById('camera');
+  const subs   = document.getElementById('subtitles');
+  const opa    = document.getElementById('opa');
+  const tilda  = document.getElementById('tilda');
+  const opaMouth   = document.getElementById('opa-mouth');
+  const tildaMouth = document.getElementById('tilda-mouth');
+  const opaArm     = document.getElementById('opaArm');
+  const wordGesch  = document.getElementById('wordGeschichte');
+  const mirror     = document.getElementById('mirror');
+  const moon       = document.getElementById('moon');
+  const warrior    = document.getElementById('warrior');
+  const reflection = document.getElementById('reflectionText');
+
+  const scenes = {
+    living:   document.querySelector('[data-scene="living"]'),
+    word:     document.querySelector('[data-scene="word"]'),
+    aspects:  document.querySelector('[data-scene="aspects"]'),
+    ways:     document.querySelector('[data-scene="ways"]'),
+    mirror:   document.querySelector('[data-scene="mirror"]'),
+    germanen: document.querySelector('[data-scene="germanen"]'),
+  };
+
+  // Cues — synchron zur Audio-Dauer (~80s)
+  const cues = [
+    [0.4,  4.0,  'tilda', 'Opa, sag mal — was heißt eigentlich Geschichte?',                   'living'],
+    [4.5,  7.0,  'opa',   'Hm. Gute Frage, Tilda.',                                            'living'],
+    [7.6,  12.5, 'opa',   'Geschichte ist alles, was Menschen vor uns gemacht haben.',         'word'],
+    [13.0, 14.5, 'tilda', 'Alles?',                                                            'word'],
+    [16.0, 24.0, 'opa',   'Naja, das Wichtige. Wer hat gelebt, was gebaut, gegen wen gekämpft, was gedacht.', 'aspects'],
+    [24.5, 28.0, 'tilda', 'Und woher wissen wir das überhaupt?',                               'aspects'],
+    [29.5, 38.0, 'opa',   'Drei Wege. Erstens — sie haben Sachen aufgeschrieben.',             'ways'],
+    [38.0, 44.0, 'opa',   'Zweitens — Münzen, Knochen, ganze Städte.',                         'ways'],
+    [44.5, 53.0, 'opa',   'Und drittens — Geschichten weitergegeben. Großvater zu Vater zu Sohn.', 'ways'],
+    [53.5, 56.5, 'tilda', 'Aber warum lernen wir das überhaupt?',                              'mirror'],
+    [58.0, 63.0, 'opa',   'Weil wir sonst die gleichen Fehler nochmal machen würden.',         'mirror'],
+    [64.0, 73.5, 'opa',   'Und wenn du nicht weißt, woher du kommst — weißt du auch nicht, wer du bist.', 'mirror'],
+    [74.0, 76.0, 'tilda', 'Das ist tief, Opa.',                                                'mirror'],
+    [77.5, 81.5, 'opa',   'Komm. Fangen wir bei den Germanen an. Vor 2000 Jahren.',            'germanen'],
+  ];
+
+  let currentScene = null;
+  let mouthInterval = null;
+
+  function setSpeaking(who) {
+    clearInterval(mouthInterval);
+    opa.classList.toggle('speaking', who === 'opa');
+    tilda.classList.toggle('speaking', who === 'tilda');
+    if (who) {
+      mouthInterval = setInterval(() => {
+        const open = Math.random() > 0.5;
+        if (who === 'tilda') {
+          tildaMouth.setAttribute('ry', open ? 4 : 1.5);
+        } else {
+          const d = open ? 'M 65 108 Q 80 118 95 108' : 'M 65 108 Q 80 112 95 108';
+          opaMouth.setAttribute('d', d);
+        }
+      }, 130);
+    } else {
+      tildaMouth.setAttribute('ry', 2);
+      opaMouth.setAttribute('d', 'M 65 108 Q 80 115 95 108');
+    }
+  }
+
+  function setScene(name) {
+    if (name === currentScene) return;
+    Object.values(scenes).forEach(s => s.classList.remove('active'));
+    scenes[name].classList.add('active');
+    currentScene = name;
+
+    // Camera reset on scene change
+    gsap.fromTo(camera, { scale: 1.05 }, { scale: 1, duration: 1.5, ease: 'power2.out' });
+
+    // Char positioning per scene
+    if (name === 'living') {
+      gsap.to(opa,   { x: 0, y: 0, scale: 1, opacity: 1, duration: 1.0 });
+      gsap.to(tilda, { x: 0, y: 0, scale: 1, opacity: 1, duration: 1.0 });
+    }
+    if (name === 'word') {
+      gsap.to(opa,   { x: -60, scale: .85, opacity: .9, duration: 1.0 });
+      gsap.to(tilda, { x: 60,  scale: .8,  opacity: .9, duration: 1.0 });
+      gsap.fromTo(wordGesch, { scale: 0, rotation: -10 }, { scale: 1, rotation: 0, duration: 1.2, ease: 'back.out(2)' });
+    }
+    if (name === 'aspects') {
+      gsap.to(opa,   { x: -120, scale: .65, opacity: .7, duration: 1.0 });
+      gsap.to(tilda, { x: 120,  scale: .65, opacity: .7, duration: 1.0 });
+      gsap.fromTo('.aspect-card', { y: 80, scale: .7, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .8, stagger: .25, ease: 'back.out(1.6)' });
+    }
+    if (name === 'ways') {
+      gsap.to(opa,   { x: -120, y: 60, scale: .55, opacity: .5, duration: 1.0 });
+      gsap.to(tilda, { x: 120,  y: 60, scale: .55, opacity: .5, duration: 1.0 });
+      gsap.fromTo('.way-block', { y: 100, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: 1.5, ease: 'power2.out' });
+    }
+    if (name === 'mirror') {
+      gsap.to(opa,   { x: -200, scale: .6, opacity: .4, duration: 1.0 });
+      gsap.to(tilda, { x: 0,    y: 30, scale: 1.1, opacity: 1, duration: 1.0 });
+      gsap.fromTo(mirror, { scale: 0, rotation: -180 }, { scale: 1, rotation: 0, duration: 1.5, ease: 'back.out(1.4)' });
+      gsap.to(reflection, { opacity: 1, duration: 1, delay: 1.2 });
+    }
+    if (name === 'germanen') {
+      gsap.to(opa,   { x: -100, scale: .7, opacity: .8, duration: 1.0 });
+      gsap.to(tilda, { x: 100,  scale: .7, opacity: 1,  duration: 1.0 });
+      gsap.to(moon,    { opacity: 1, duration: 1.5 });
+      gsap.fromTo(warrior, { x: -200, opacity: 0 }, { x: 0, opacity: 1, duration: 2, ease: 'power2.out' });
+      // Camera slow zoom into the forest
+      gsap.to(camera, { scale: 1.1, duration: 5, ease: 'power1.inOut' });
+    }
+  }
+
+  // Camera-Push wenn Opa wichtige Aussagen macht
+  let lastAction = null;
+  function maybeAction(text) {
+    // Push-In bei Schlüsselwörtern
+    if (text.includes('Geschichte ist alles')) {
+      gsap.to(camera, { scale: 1.08, duration: 1.5, ease: 'power2.out' });
+    }
+    if (text.includes('weißt du auch nicht, wer du bist')) {
+      gsap.to(camera, { scale: 1.12, duration: 2, ease: 'power2.out' });
+    }
+    // Opa hebt die Hand wenn er Listen aufzählt
+    if (text.includes('Erstens') || text.includes('Drei Wege')) {
+      gsap.fromTo(opaArm, { rotation: 0 }, { rotation: -15, duration: .6, yoyo: true, repeat: 1, ease: 'power2.inOut' });
+    }
+  }
+
+  audio.addEventListener('timeupdate', () => {
+    const t = audio.currentTime;
+    const cue = cues.find(c => t >= c[0] && t < c[1]);
+    if (cue) {
+      const [, , who, text, scene] = cue;
+      const tag = who === 'tilda'
+        ? '<span class="speaker-tag tag-tilda">Tilda</span>'
+        : '<span class="speaker-tag tag-opa">Opa</span>';
+      if (subs.dataset.text !== text) {
+        subs.dataset.text = text;
+        subs.innerHTML = tag + text;
+        maybeAction(text);
+      }
+      setScene(scene);
+      setSpeaking(who);
+    }
+  });
+
+  audio.addEventListener('ended', () => {
+    setSpeaking(null);
+    subs.innerHTML = '— Ende —';
+    document.getElementById('playBtn').textContent = '▶ Nochmal abspielen';
+    document.getElementById('playBtn').disabled = false;
+  });
+
+  function playProbe() {
+    audio.currentTime = 0;
+    setScene('living');
+    audio.play();
+    document.getElementById('playBtn').disabled = true;
+    document.getElementById('resetBtn').disabled = false;
+  }
+  function resetProbe() {
+    audio.pause();
+    audio.currentTime = 0;
+    setSpeaking(null);
+    subs.innerHTML = '';
+    setScene('living');
+    document.getElementById('playBtn').disabled = false;
+    document.getElementById('playBtn').textContent = '▶ Probe abspielen (~80 Sek)';
+    document.getElementById('resetBtn').disabled = true;
+  }
+</script>
+</body>
+</html>
